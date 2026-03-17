@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 2 |
 | Tests | | | 1 |
-| Frontend | | | |
+| Frontend | | | 1 so far (Step 0 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -100,11 +100,33 @@
 
 ---
 
+### Session 6 — 2026-03-17 — Frontend Project Initialization (Phase 3 Step 0)
+**Module:** web
+**What was built:** Next.js 16.1.7 project scaffolded in web/ with full stack configuration. TypeScript strict mode with additional strictness flags (noUncheckedIndexedAccess, noImplicitOverride, exactOptionalPropertyTypes). Tailwind CSS configured. Shadcn UI initialized with Slate base color. Dependencies installed: ethers v6, mongoose, cytoscape, cytoscape-dagre, @pinata/sdk, react-hook-form, @hookform/resolvers, zod. Folder structure matches CLAUDE.md Section 3 with .gitkeep files in all empty directories. Build and lint pass clean.
+**AI model:** Claude Sonnet 4.6
+**AI first attempt quality:** ⚠️ Needed 1 iteration — Shadcn 4.x breaking changes required agent to adapt (toast→sonner, form component removed)
+**Errors observed:**
+- toast component: Shadcn 4.x deprecated toast with explicit error. Resolved by installing sonner as replacement.
+- form component: Shadcn 4.x dropped it entirely. Resolved by installing react-hook-form + @hookform/resolvers + zod directly.
+- exactOptionalPropertyTypes conflict: generated sonner.tsx incompatible with strict tsconfig. Agent applied targeted fix to generated file.
+- Next.js resolved to 16.1.7 instead of 15 — App Router API identical, no functional impact.
+**Architectural decisions made this session:**
+- Toast replaced by sonner — Shadcn 4.x deprecation, non-negotiable
+- Form handling via react-hook-form + zod — Shadcn 4.x dropped built-in form component
+- Next.js version locked at 16.1.7 — resolved by npm, App Router API unchanged
+- exactOptionalPropertyTypes conflicts in generated files fixed at the file level, tsconfig strictness preserved
+**Approximate time:** [Jeronimo to fill in]
+**AI time saving estimate:** [Jeronimo to fill in]
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
 
 **Phase 2 (Sessions 4-5 — Smart contract + tests):** Zero AI errors across both contract and test generation. The opusplan model proved effective for contract implementation — Opus resolved all spec ambiguities in the planning phase, and Sonnet executed cleanly without corrections. Suggest using opusplan for all future contract-related work.
+
+**Phase 3 Step 0 (Session 6 — Frontend initialization):** Shadcn 4.x has breaking changes vs documentation — toast replaced by sonner, form component removed. When initializing Shadcn in future projects verify component availability in current version before including in install list. Agent adapted correctly without requiring a second full pass.
 
 ---
 

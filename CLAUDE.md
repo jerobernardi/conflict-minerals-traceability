@@ -1,3 +1,6 @@
+<!-- CHANGELOG
+2026-03-17 agent-scribe: updated Frontend section — Next.js version string changed from "15" to "16.x" to reflect resolved npm version (16.1.7); added "Resolved Decisions" subsection documenting four breaking-change decisions from Session 6 (toast→sonner, form removal, Next.js version lock, strict tsconfig + generated file fix policy)
+-->
 # CLAUDE.md — Master Project Context
 # Electronics Supply Chain Traceability Platform
 # TFM 3: Trazabilidad Industrial y Certificaciones con Blockchain
@@ -194,13 +197,36 @@ that conflict with these choices.
 
 ### Frontend
 - **Runtime:** Node.js v20
-- **Framework:** Next.js 15 (App Router)
+- **Framework:** Next.js 16.x (App Router)
 - **Language:** TypeScript — strict mode, `"strict": true` in tsconfig. No `any` types.
 - **Styling:** Tailwind CSS + Shadcn UI component library
 - **Web3:** ethers.js v6 — not v5. APIs differ significantly.
 - **Wallet:** MetaMask via `window.ethereum`
 - **Graph visualization:** Cytoscape.js + `cytoscape-dagre` layout extension
 - **State:** React Context API (no Redux, no Zustand unless explicitly added)
+
+### Resolved Decisions (recorded 2026-03-17)
+
+**DECISION 1 — Toast replacement:**
+The `toast` component is deprecated in Shadcn 4.x and will error on install.
+Use `sonner` instead. Import `Toaster` from `@/components/ui/sonner`.
+Never reference `toast` in any future component.
+
+**DECISION 2 — Form handling:**
+The Shadcn `form` component is removed in 4.x.
+All forms use `react-hook-form` + `@hookform/resolvers` + `zod` directly.
+Define a zod schema for every form. No uncontrolled forms.
+
+**DECISION 3 — Next.js version:**
+Resolved version is 16.1.7 (not 15). App Router API is identical.
+All Next.js 15 patterns in this file remain valid.
+Version reference updated from "Next.js 15" to "Next.js 16.x" above.
+
+**DECISION 4 — Strict tsconfig and generated files:**
+`exactOptionalPropertyTypes` may conflict with third-party generated files.
+When a Shadcn or library-generated file conflicts with the strict tsconfig,
+apply a targeted fix to that specific file only.
+Never relax the tsconfig to accommodate library output.
 
 ### Database & Storage
 - **Database:** MongoDB with Mongoose ODM
