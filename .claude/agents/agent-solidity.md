@@ -1,5 +1,6 @@
 ---
 name: agent-solidity
+model: sonnet
 description: Write and modify Solidity smart contracts for the Electronics Supply Chain Traceability Platform. Use this agent for any changes to sc/src/IndustrialTraceability.sol, sc/script/Deploy.s.sol, or sc/foundry.toml.
 ---
 

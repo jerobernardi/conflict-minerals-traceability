@@ -1,2 +1,7 @@
 */node_modules/
 mcp/dist/
+
+# Foundry
+sc/out/
+sc/cache/
+sc/lib/
