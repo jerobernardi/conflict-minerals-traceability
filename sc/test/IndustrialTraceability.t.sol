@@ -604,6 +604,34 @@ contract IndustrialTraceabilityTest is Test {
         traceability.acceptTransfer(transferId);
     }
 
+    function test_GetTransfer_ReturnsCorrectFields() public {
+        // Arrange: extractor owns Material #1 (created in setUp); smelter is a registered active actor.
+        // Request a transfer from extractor to smelter for the full quantity.
+        vm.prank(extractor);
+        uint256 transferId = traceability.requestTransfer(1, smelter, 500);
+
+        // Act: retrieve the transfer record by its ID.
+        IndustrialTraceability.Transfer memory t = traceability.getTransfer(transferId);
+
+        // Assert: every field of the returned struct matches what was supplied to requestTransfer.
+        assertEq(t.from,       extractor,                                                         "from address mismatch");
+        assertEq(t.to,         smelter,                                                           "to address mismatch");
+        assertEq(t.materialId, 1,                                                                 "materialId mismatch");
+        assertEq(t.quantity,   500,                                                               "quantity mismatch");
+        assertEq(uint256(t.status), uint256(IndustrialTraceability.TransferStatus.Pending),       "status should be Pending");
+    }
+
+    function test_RevertWhen_GetTransfer_NonExistentId() public {
+        // Act + Assert: querying a transfer ID that was never created must revert with TransferNotFound.
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.TransferNotFound.selector,
+                999
+            )
+        );
+        traceability.getTransfer(999);
+    }
+
     // =========================================================================
     // GROUP 6 — Certificates
     // =========================================================================

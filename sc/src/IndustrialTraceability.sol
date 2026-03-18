@@ -579,6 +579,19 @@ contract IndustrialTraceability {
         emit TransferRejected(_transferId);
     }
 
+    /// @notice Returns a transfer record by its ID.
+    /// @param _transferId The ID of the transfer to retrieve.
+    /// @return The Transfer struct for the given ID.
+    function getTransfer(uint256 _transferId)
+        external
+        view
+        returns (Transfer memory)
+    {
+        if (_transferId == 0 || _transferId > _transferCounter)
+            revert TransferNotFound(_transferId);
+        return _transfers[_transferId];
+    }
+
     // =========================================================================
     // Certificates
     // =========================================================================
