@@ -12,9 +12,9 @@
 
 | Module | Estimated time without AI | Actual time with AI | Sessions |
 |---|---|---|---|
-| Smart contract | | | 2 |
+| Smart contract | | | 2 (reopened for minor patch in Step 1) |
 | Tests | | | 1 |
-| Frontend | | | 1 so far (Step 0 complete) |
+| Frontend | | | 2 so far (Steps 0-1 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -120,13 +120,31 @@
 
 ---
 
+### Session 7 — 2026-03-18 — Type System + Contract Patch (Phase 3 Step 1)
+**Module:** web + sc
+**What was built:** `web/src/types/index.ts` with 43 exports derived from the compiled Foundry ABI. Includes all 5 const enums (mirroring Solidity enums exactly), 5 domain interfaces (IMaterial, IProcess, ICertificate, IActor, ITransfer), 12 event interfaces, 2 view return types (IFullTraceability, IVerifyCertificateResult), 5 label maps for UI display, 2 union types, 5 MongoDB interfaces, and 7 API response types. Contract patch: added `getTransfer(uint256)` view function to `IndustrialTraceability.sol`. Two new tests added — total now 64 passing.
+**AI model:** Claude Opus 4.6 (plan mode)
+**AI first attempt quality:** ✅ Correct on first attempt — types derived cleanly from ABI with no iteration needed. Contract gap (missing getter) was caught as a direct consequence of the ABI-first derivation process, not an AI error.
+**Errors observed:**
+- Missing `getTransfer()` getter: The contract had no public getter for individual transfers. Surfaced when deriving the ITransfer interface from the ABI — the function was absent. Patched in `IndustrialTraceability.sol`, two new tests added, 64/64 passing.
+- `ICertificate.issuer` vs `ICertificateIssuedEvent.issuerAddress` naming collision risk: Both fields represent certificate issuance but carry different types (string org name vs wallet address). Documented in JSDoc on both interfaces. No code change required. Frontend Step 12 (certificate detail view) must display both fields distinctly.
+**Architectural decisions made this session:**
+- Types in `web/src/types/index.ts` are derived from the compiled ABI, not from reading the Solidity source directly. This makes the type file a completeness check on the contract surface area.
+- `getTransfer(uint256)` added as a required public getter — transfer queries from the frontend must go through this function.
+**Approximate time:** [Jeronimo to fill in]
+**AI time saving estimate:** [Jeronimo to fill in]
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
 
-**Phase 2 (Sessions 4-5 — Smart contract + tests):** Zero AI errors across both contract and test generation. The opusplan model proved effective for contract implementation — Opus resolved all spec ambiguities in the planning phase, and Sonnet executed cleanly without corrections. Suggest using opusplan for all future contract-related work.
+**Phase 2 (Sessions 4-5 — Smart contract + tests):** Zero AI errors across both contract and test generation. Claude Opus 4.6 in plan mode proved effective for contract implementation — Opus resolved all spec ambiguities in the planning phase, and Sonnet executed cleanly without corrections. Suggest using Opus plan mode for all future contract-related work.
 
 **Phase 3 Step 0 (Session 6 — Frontend initialization):** Shadcn 4.x has breaking changes vs documentation — toast replaced by sonner, form component removed. When initializing Shadcn in future projects verify component availability in current version before including in install list. Agent adapted correctly without requiring a second full pass.
+
+**Phase 3 Step 1 (Session 7 — Type system):** Deriving frontend types from the compiled ABI rather than the Solidity source caught a missing contract getter (`getTransfer`) that would not have been visible until Step 11 integration testing. ABI-first type derivation acts as a contract completeness check — the absence of a function in the ABI is immediately visible when writing typed call sites, whereas reading source code can give a false sense of coverage. Recommend this pattern as standard practice for all future projects where a frontend consumes a Solidity contract.
 
 ---
 
