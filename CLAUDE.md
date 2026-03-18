@@ -389,9 +389,10 @@ Invoke the right agent for the right task. Do not ask one agent to do another's 
 - After every change: verify `forge build` passes before considering work done
 
 ### agent-tests
-**Scope:** Write Forge test files only (`sc/test/`)
-**Context to always load:** Section 2 (domain vocabulary), Section 5 (full function list)
-**Rules:**
+**Scope:** Write Forge test files (`sc/test/`) AND frontend unit tests (`web/src/**/__tests__/`, `web/src/**/*.test.ts`, `web/src/**/*.test.tsx`)
+**Context to always load:** Section 2 (domain vocabulary), Section 4 (stack), Section 5 (full function list)
+
+#### Solidity / Forge tests (`sc/test/`)
 - Every test function follows: Arrange → Act → Assert structure
 - Name tests descriptively: `test_RevertWhen_UnregisteredActorCreatesMaterial()`
 - Use Foundry cheatcodes (`vm.prank`, `vm.expectRevert`, `vm.warp`) correctly
@@ -399,6 +400,19 @@ Invoke the right agent for the right task. Do not ask one agent to do another's 
 - Fuzz test quantity-related functions with `uint256 quantity` parameters
 - Never import frontend code or ethers.js — pure Solidity testing environment
 - Coverage target: all public/external functions, all revert conditions from spec
+
+#### Frontend unit tests (`web/src/`)
+- **Framework:** Vitest + React Testing Library — never Jest unless already present in `package.json`
+- **Mocking:** Mock `window.ethereum`, ethers.js contract calls, and `fetch` (for API routes) at the module boundary — never hit a real node or real MongoDB
+- **What to test:**
+  - Hooks (`useWallet`, `useContract`, `useActorRole`) — render via `renderHook`, mock provider responses
+  - Utility functions in `lib/` — pure unit tests, no DOM
+  - API route handlers (`web/src/app/api/**`) — mock MongoDB models and test request/response shapes
+  - Key UI flows (actor registration form, material creation form) — assert on user-visible state changes
+- **What NOT to test:** Shadcn primitives, Next.js internals, Tailwind classes
+- TypeScript strict mode — no `any`, no `@ts-ignore` in test files
+- Co-locate test files with the module under test: `hooks/useWallet.test.ts` lives next to `hooks/useWallet.ts`
+- Run `npm run test` (or `npx vitest run`) from `web/` to verify all tests pass before considering work done
 
 ### agent-frontend
 **Scope:** Write Next.js pages, components, hooks, contexts, API routes (`web/src/`)
