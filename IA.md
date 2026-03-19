@@ -12,9 +12,9 @@
 
 | Module | Estimated time without AI | Actual time with AI | Sessions |
 |---|---|---|---|
-| Smart contract | | | 2 (reopened for minor patch in Step 1) |
+| Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
 | Tests | | | 1 |
-| Frontend | | | 2 so far (Steps 0-1 complete) |
+| Frontend | | | 3 so far (Steps 0-2 complete, 43 frontend tests passing) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -136,6 +136,24 @@
 
 ---
 
+### Session 8 — 2026-03-18 — Contract Layer + Frontend Tests (Phase 3 Step 2)
+**Module:** web + sc
+**What was built:** `web/src/contracts/abi.ts` — full ABI exported as const assertion with 56 entries (1 constructor, 22 functions, 12 events, 21 custom errors). Updated after contract patch to include `getCertificate()`. `web/src/contracts/config.ts` — typed contract config derived from env vars with runtime guard for missing address. `web/src/lib/contract.ts` — typed ethers bridge layer with 9 typed readers and 12 typed writers. All contract calls use the `contract.getFunction("methodName")()` pattern required by ethers v6 under TypeScript strict mode. Three test files covering 43 tests: `config.test.ts` (7 tests), `enums.test.ts` (26 tests), `contract.test.ts` (10 tests). Vitest 4.1.0 installed with full testing stack. `sc/src/IndustrialTraceability.sol` patched to add `getCertificate(uint256)` — total Solidity tests now 65 passing.
+**AI model:** claude-sonnet-4-6 (implementation) + claude-sonnet-4-6 (tests)
+**AI first attempt quality:** ⚠️ Needed 1 iteration (implementation) — `getCertificate()` gap found during ABI extraction, contract patched and ABI rebuilt. ⚠️ Needed internal fixes (tests) — 3 setup issues resolved by agent before final run.
+**Errors observed:**
+- Missing `getCertificate()` getter: ABI extraction revealed the function was absent from the contract surface. Patched in `IndustrialTraceability.sol`, ABI rebuilt, `contract.ts` updated. Second consecutive step where ABI-first derivation caught a missing getter.
+- `vi.mock` hoisting — factory closures cannot reference module-level const declarations. Resolved by inlining literal values directly inside the factory function body.
+- `vi.fn()` not newable — `ethers.Contract` is instantiated with `new`. Resolved by replacing `vi.fn()` with a named function expression compatible with the `new` operator.
+- `const enum` has no runtime representation — TypeScript erases const enums at compile time, making enum values untestable as objects in Vitest. Resolved by testing numeric ordinals as literals and testing the concrete label maps (e.g. `ActorRoleLabel`) as the proxy for enum completeness.
+**Architectural decisions made this session:**
+- `contract.getFunction("methodName")()` is the required pattern for all ethers v6 contract calls under TypeScript strict mode. Locked into CLAUDE.md to prevent regression.
+- `getCertificate(uint256)` added as a required public getter — certificate queries from the frontend must go through this function.
+**Approximate time:** [Jeronimo to fill in]
+**AI time saving estimate:** [Jeronimo to fill in]
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
@@ -145,6 +163,14 @@
 **Phase 3 Step 0 (Session 6 — Frontend initialization):** Shadcn 4.x has breaking changes vs documentation — toast replaced by sonner, form component removed. When initializing Shadcn in future projects verify component availability in current version before including in install list. Agent adapted correctly without requiring a second full pass.
 
 **Phase 3 Step 1 (Session 7 — Type system):** Deriving frontend types from the compiled ABI rather than the Solidity source caught a missing contract getter (`getTransfer`) that would not have been visible until Step 11 integration testing. ABI-first type derivation acts as a contract completeness check — the absence of a function in the ABI is immediately visible when writing typed call sites, whereas reading source code can give a false sense of coverage. Recommend this pattern as standard practice for all future projects where a frontend consumes a Solidity contract.
+
+**Phase 3 Step 2 (Session 8 — Contract layer + frontend tests):** Two recurring patterns confirmed and one new pattern added:
+
+1. ABI extraction consistently catches missing contract getters — `getTransfer` (Step 1) and `getCertificate` (Step 2) were both found this way. Before starting any new phase, run a full ABI audit against CLAUDE.md Section 5 function list to find gaps proactively rather than discovering them mid-step.
+
+2. `const enum` is erased at runtime — Vitest cannot test enum values as objects. Always test label maps (`ActorRoleLabel`, `MaterialStatusLabel`, etc.) as the proxy for enum completeness. Never write a test that attempts to iterate over or inspect a const enum at runtime.
+
+3. ethers v6 strict mode requires the `getFunction()` call pattern throughout. Any agent writing contract interaction code must use `contract.getFunction("methodName")()` rather than `contract.methodName()`. This is now locked in CLAUDE.md.
 
 ---
 

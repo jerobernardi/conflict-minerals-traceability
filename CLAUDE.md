@@ -1,4 +1,5 @@
 <!-- CHANGELOG
+2026-03-18 agent-scribe: added DECISION 5 — ethers v6 strict mode contract calls; documents that `contract.getFunction('methodName')(args)` must be used instead of `contract.methodName(args)` due to TypeScript strict mode rejecting direct property access on the Contract type
 2026-03-17 agent-scribe: updated Frontend section — Next.js version string changed from "15" to "16.x" to reflect resolved npm version (16.1.7); added "Resolved Decisions" subsection documenting four breaking-change decisions from Session 6 (toast→sonner, form removal, Next.js version lock, strict tsconfig + generated file fix policy)
 -->
 # CLAUDE.md — Master Project Context
@@ -227,6 +228,12 @@ Version reference updated from "Next.js 15" to "Next.js 16.x" above.
 When a Shadcn or library-generated file conflicts with the strict tsconfig,
 apply a targeted fix to that specific file only.
 Never relax the tsconfig to accommodate library output.
+
+**DECISION 5 — ethers v6 strict mode contract calls:**
+Use `contract.getFunction('methodName')(args)` — not `contract.methodName(args)`.
+TypeScript strict mode rejects direct property access on the `Contract` type.
+This pattern is used throughout `web/src/lib/contract.ts` and must be
+followed in any future contract interaction code.
 
 ### Database & Storage
 - **Database:** MongoDB with Mongoose ODM
