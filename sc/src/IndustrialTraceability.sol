@@ -700,6 +700,19 @@ contract IndustrialTraceability {
         return result;
     }
 
+    /// @notice Returns a certificate record by its ID.
+    /// @param _certificateId The ID of the certificate to retrieve.
+    /// @return The Certificate struct for the given ID.
+    function getCertificate(uint256 _certificateId)
+        external
+        view
+        returns (Certificate memory)
+    {
+        if (_certificateId == 0 || _certificateId > _certificateCounter)
+            revert CertificateNotFound(_certificateId);
+        return _certificates[_certificateId];
+    }
+
     // =========================================================================
     // Traceability
     // =========================================================================

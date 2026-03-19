@@ -760,6 +760,54 @@ contract IndustrialTraceabilityTest is Test {
         assertEq(uint256(certs[1].certificateType), uint256(IndustrialTraceability.CertificateType.RMI),    "second cert type mismatch");
     }
 
+    function test_GetCertificate_ReturnsCorrectData() public {
+        // Arrange: issue an Origin certificate on Material #1 with a 1-year expiry.
+        uint256 expiryDate = block.timestamp + 365 days;
+        vm.prank(certifier);
+        uint256 certId = traceability.issueCertificate(
+            1,
+            IndustrialTraceability.CertificateType.Origin,
+            "RMI",
+            "0xgetcerthash",
+            "ipfs://QmGetCertCID",
+            expiryDate
+        );
+
+        // Act: retrieve the certificate directly by its ID.
+        IndustrialTraceability.Certificate memory c = traceability.getCertificate(certId);
+
+        // Assert: every field matches what was supplied to issueCertificate.
+        assertEq(c.id,         certId,                                                                  "id mismatch");
+        assertEq(c.materialId, 1,                                                                       "materialId mismatch");
+        assertEq(uint256(c.certificateType), uint256(IndustrialTraceability.CertificateType.Origin),    "certificateType mismatch");
+        assertEq(c.issuer,         "RMI",                                                               "issuer mismatch");
+        assertEq(c.issuerAddress,  certifier,                                                           "issuerAddress mismatch");
+        assertEq(c.documentHash,   "0xgetcerthash",                                                     "documentHash mismatch");
+        assertEq(c.expiryDate,     expiryDate,                                                          "expiryDate mismatch");
+        assertEq(uint256(c.status), uint256(IndustrialTraceability.CertificateStatus.Valid),            "status should be Valid");
+        assertEq(c.ipfsCID,        "ipfs://QmGetCertCID",                                               "ipfsCID mismatch");
+    }
+
+    function test_RevertWhen_GetCertificate_InvalidId() public {
+        // Act + Assert: ID 0 must revert (sentinel for non-existent).
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.CertificateNotFound.selector,
+                0
+            )
+        );
+        traceability.getCertificate(0);
+
+        // Act + Assert: ID 9999 must revert (counter never reached that value).
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.CertificateNotFound.selector,
+                9999
+            )
+        );
+        traceability.getCertificate(9999);
+    }
+
     function test_RevertWhen_NonCertifiedIssuerIssuesCertificate() public {
         vm.expectRevert(
             abi.encodeWithSelector(
