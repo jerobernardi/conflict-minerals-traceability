@@ -62,6 +62,7 @@ import {
   getContract,
   getMaterial,
   registerActor,
+  createMaterial,
 } from "@/lib/contract";
 import { ethers } from "ethers";
 
@@ -238,5 +239,44 @@ describe("registerActor", () => {
     await expect(
       registerActor(fakeSigner, ACTOR_NAME, ACTOR_ROLE, ACTOR_LOCATION)
     ).rejects.toThrow("Transaction was submitted but no receipt was returned");
+  });
+});
+
+// =============================================================================
+// describe: createMaterial
+// =============================================================================
+
+describe("createMaterial", () => {
+  it("should call contract.getFunction('createMaterial') with correct arguments", async () => {
+    const fakeSigner = {} as never;
+    await createMaterial(fakeSigner, "Cobalt", "DRC Mine", BigInt(500), "kg");
+
+    expect(refs.getFunction).toHaveBeenCalledWith("createMaterial");
+    expect(refs.getFunctionCallable).toHaveBeenCalledWith(
+      "Cobalt",
+      "DRC Mine",
+      BigInt(500),
+      "kg"
+    );
+  });
+
+  it("should pass quantity as bigint", async () => {
+    const fakeSigner = {} as never;
+    await createMaterial(fakeSigner, "Gold", "Mali Mine", BigInt(100), "g");
+
+    const callArgs = refs.getFunctionCallable.mock.calls[0];
+    expect(typeof callArgs[2]).toBe("bigint");
+  });
+
+  it("should return a receipt after awaiting confirmation", async () => {
+    const fakeReceipt = makeFakeReceipt();
+    const mockWait = vi.fn().mockResolvedValue(fakeReceipt);
+    setupContractCall({ wait: mockWait });
+
+    const fakeSigner = {} as never;
+    const result = await createMaterial(fakeSigner, "Cobalt", "DRC", BigInt(10), "kg");
+
+    expect(mockWait).toHaveBeenCalledTimes(1);
+    expect(result).toBe(fakeReceipt);
   });
 });

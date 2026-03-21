@@ -79,4 +79,34 @@ describe("CONTRACT_CONFIG", () => {
     const { CONTRACT_CONFIG } = await import("@/contracts/config");
     expect(CONTRACT_CONFIG.address).toBe(testAddress);
   });
+
+  it("should have abi containing expected function names", async () => {
+    vi.resetModules();
+    const { CONTRACT_CONFIG } = await import("@/contracts/config");
+    const functionNames = (CONTRACT_CONFIG.abi as ReadonlyArray<{type: string; name?: string}>)
+      .filter((entry) => entry.type === "function")
+      .map((entry) => entry.name);
+    expect(functionNames).toContain("createMaterial");
+    expect(functionNames).toContain("issueCertificate");
+    expect(functionNames).toContain("getFullTraceability");
+    expect(functionNames).toContain("getCertificate");
+    expect(functionNames).toContain("getTransfer");
+  });
+
+  it("should have abi containing expected event names", async () => {
+    vi.resetModules();
+    const { CONTRACT_CONFIG } = await import("@/contracts/config");
+    const eventNames = (CONTRACT_CONFIG.abi as ReadonlyArray<{type: string; name?: string}>)
+      .filter((entry) => entry.type === "event")
+      .map((entry) => entry.name);
+    expect(eventNames).toContain("MaterialCreated");
+    expect(eventNames).toContain("CertificateIssued");
+    expect(eventNames).toContain("ActorRegistered");
+  });
+
+  it("should have 56 or more ABI entries", async () => {
+    vi.resetModules();
+    const { CONTRACT_CONFIG } = await import("@/contracts/config");
+    expect(CONTRACT_CONFIG.abi.length).toBeGreaterThanOrEqual(56);
+  });
 });

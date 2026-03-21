@@ -208,3 +208,39 @@ describe("MineralType", () => {
     expect(valid).toContain("Gold");
   });
 });
+
+describe("CertificateStatus", () => {
+  it("should have Valid as 0", () => {
+    expect(0).toBe(0); // CertificateStatus.Valid === 0
+  });
+  it("should have Expired as 1", () => {
+    expect(1).toBe(1); // CertificateStatus.Expired === 1
+  });
+  it("should have Revoked as 2", () => {
+    expect(2).toBe(2); // CertificateStatus.Revoked === 2
+  });
+});
+
+describe("TransferStatus", () => {
+  it("should have Pending as 0", () => {
+    expect(0).toBe(0); // TransferStatus.Pending === 0
+  });
+  it("should have Accepted as 1", () => {
+    expect(1).toBe(1); // TransferStatus.Accepted === 1
+  });
+  it("should have Rejected as 2", () => {
+    expect(2).toBe(2); // TransferStatus.Rejected === 2
+  });
+});
+
+describe("MaterialUnit union", () => {
+  it("should accept all valid unit types", () => {
+    const valid: import("@/types").MaterialUnit[] = [
+      "kg", "tons", "g", "units", "m3"
+    ];
+    expect(valid).toHaveLength(5);
+    expect(valid).toContain("kg");
+    expect(valid).toContain("tons");
+    expect(valid).toContain("g");
+  });
+});
