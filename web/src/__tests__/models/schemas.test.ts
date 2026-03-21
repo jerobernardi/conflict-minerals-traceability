@@ -154,8 +154,8 @@ describe("models barrel export", () => {
       (key) => models[key as keyof typeof models] !== undefined
     );
 
-    // Expected: MaterialModel, ProcessModel, CertificateModel, ActorModel, TransferModel
-    expect(valueKeys).toHaveLength(5);
+    // Expected: MaterialModel, ProcessModel, CertificateModel, ActorModel, TransferModel, SyncStateModel
+    expect(valueKeys).toHaveLength(6);
   });
 
   it("should export MaterialModel from @/models", async () => {
@@ -212,7 +212,9 @@ describe("mongoose.model registration calls", () => {
     expect(registeredNamesSnapshot).toContain("Transfer");
   });
 
-  it("should have called mongoose.model() exactly five times (one per model)", () => {
+  it("should have called mongoose.model() exactly five times (one per directly imported model)", () => {
+    // SyncState is in the barrel but loaded via dynamic import in a separate describe block.
+    // Only the 5 statically imported models register within this test's beforeAll snapshot.
     expect(registeredNamesSnapshot).toHaveLength(5);
   });
 });
