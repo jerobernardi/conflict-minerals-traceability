@@ -1,4 +1,5 @@
 <!-- CHANGELOG
+2026-03-21 agent-scribe: added DECISION 7 — const enum erasure in update paths; mandates numeric literals instead of const enum references in MongoDB update operations and runtime object construction to avoid undefined values from TypeScript compile-time erasure; requires a mapping comment at each usage site
 2026-03-21 agent-scribe: added DECISION 6 — type file structure mirrored scaffolding rule; mandates that all interfaces, type aliases, and global declarations live in web/src/types/ sub-directories mirrored to the app structure, with no inline type definitions permitted in application files; applies from Phase 3 onward
 2026-03-18 agent-scribe: added DECISION 5 — ethers v6 strict mode contract calls; documents that `contract.getFunction('methodName')(args)` must be used instead of `contract.methodName(args)` due to TypeScript strict mode rejecting direct property access on the Contract type
 2026-03-17 agent-scribe: updated Frontend section — Next.js version string changed from "15" to "16.x" to reflect resolved npm version (16.1.7); added "Resolved Decisions" subsection documenting four breaking-change decisions from Session 6 (toast→sonner, form removal, Next.js version lock, strict tsconfig + generated file fix policy)
@@ -257,6 +258,17 @@ Rules:
 - Agent-frontend must create the types file before the application file for every new interface introduced
 
 This rule applies to every step from Step 3 onward.
+
+**DECISION 7 — Const enum erasure in update paths:**
+When writing numeric enum values into MongoDB update operations
+or any runtime object construction, use numeric literals (0, 1, 2)
+rather than const enum references. TypeScript const enums are erased
+at compile time — cross-module references in non-inlined contexts
+can produce undefined at runtime. Document the mapping in a comment:
+```typescript
+// CertificateStatus.Revoked = 2
+await CertificateModel.updateOne({ id }, { status: 2 });
+```
 
 ### Database & Storage
 - **Database:** MongoDB with Mongoose ODM
