@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
 | Tests | | | 1 |
-| Frontend | | | 4 so far (Steps 0–3 complete) |
+| Frontend | | | 5 so far (Steps 0–4 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -68,7 +68,7 @@
 ### Session 4 — 2026-03-16 — Smart Contract Implementation
 **Module:** sc
 **What was built:** IndustrialTraceability.sol at 880 lines. Full implementation including 4 enums, 5 structs, 13 custom errors, 12 events, 4 modifiers, and all 20 public/external functions covering actor management, material creation, derived materials, process recording, transfers, certificate issuance/revocation, and full traceability queries. Compiled clean with zero errors or warnings on first attempt.
-**AI first attempt quality:** ✅ Correct on first attempt — compiled clean with zero errors or warnings.
+**AI first attempt quality:** Correct on first attempt — compiled clean with zero errors or warnings.
 **Errors observed:**
 - None — see spec ambiguities resolved below
 **Architectural decisions made this session:**
@@ -89,7 +89,7 @@
 ### Session 5 — 2026-03-16 — Test Suite + Contract Patch
 **Module:** sc
 **What was built:** IndustrialTraceability.t.sol with 62 tests across 8 groups. Covers all public/external functions, all revert conditions, event emission assertions, fuzz testing on quantity bounds, and one complete end-to-end supply chain flow from raw extraction through smelting to battery cell component with full traceability verification. Also patched: createDerivedMaterial now requires the caller to own parentIds[0] — a missing ownership check surfaced during test authoring.
-**AI first attempt quality:** ✅ 62/62 passing on first run — no rework required.
+**AI first attempt quality:** 62/62 passing on first run — no rework required.
 **Errors observed:**
 - None — design gap discovered and patched (see architectural decisions)
 **Architectural decisions made this session:**
@@ -104,7 +104,7 @@
 **Module:** web
 **What was built:** Next.js 16.1.7 project scaffolded in web/ with full stack configuration. TypeScript strict mode with additional strictness flags (noUncheckedIndexedAccess, noImplicitOverride, exactOptionalPropertyTypes). Tailwind CSS configured. Shadcn UI initialized with Slate base color. Dependencies installed: ethers v6, mongoose, cytoscape, cytoscape-dagre, @pinata/sdk, react-hook-form, @hookform/resolvers, zod. Folder structure matches CLAUDE.md Section 3 with .gitkeep files in all empty directories. Build and lint pass clean.
 **AI model:** Claude Sonnet 4.6
-**AI first attempt quality:** ⚠️ Needed 1 iteration — Shadcn 4.x breaking changes required agent to adapt (toast→sonner, form component removed)
+**AI first attempt quality:** Needed 1 iteration — Shadcn 4.x breaking changes required agent to adapt (toast→sonner, form component removed)
 **Errors observed:**
 - toast component: Shadcn 4.x deprecated toast with explicit error. Resolved by installing sonner as replacement.
 - form component: Shadcn 4.x dropped it entirely. Resolved by installing react-hook-form + @hookform/resolvers + zod directly.
@@ -124,7 +124,7 @@
 **Module:** web + sc
 **What was built:** `web/src/types/index.ts` with 43 exports derived from the compiled Foundry ABI. Includes all 5 const enums (mirroring Solidity enums exactly), 5 domain interfaces (IMaterial, IProcess, ICertificate, IActor, ITransfer), 12 event interfaces, 2 view return types (IFullTraceability, IVerifyCertificateResult), 5 label maps for UI display, 2 union types, 5 MongoDB interfaces, and 7 API response types. Contract patch: added `getTransfer(uint256)` view function to `IndustrialTraceability.sol`. Two new tests added — total now 64 passing.
 **AI model:** Claude Opus 4.6 (plan mode)
-**AI first attempt quality:** ✅ Correct on first attempt — types derived cleanly from ABI with no iteration needed. Contract gap (missing getter) was caught as a direct consequence of the ABI-first derivation process, not an AI error.
+**AI first attempt quality:** Correct on first attempt — types derived cleanly from ABI with no iteration needed. Contract gap (missing getter) was caught as a direct consequence of the ABI-first derivation process, not an AI error.
 **Errors observed:**
 - Missing `getTransfer()` getter: The contract had no public getter for individual transfers. Surfaced when deriving the ITransfer interface from the ABI — the function was absent. Patched in `IndustrialTraceability.sol`, two new tests added, 64/64 passing.
 - `ICertificate.issuer` vs `ICertificateIssuedEvent.issuerAddress` naming collision risk: Both fields represent certificate issuance but carry different types (string org name vs wallet address). Documented in JSDoc on both interfaces. No code change required. Frontend Step 12 (certificate detail view) must display both fields distinctly.
@@ -140,7 +140,7 @@
 **Module:** web + sc
 **What was built:** `web/src/contracts/abi.ts` — full ABI exported as const assertion with 56 entries (1 constructor, 22 functions, 12 events, 21 custom errors). Updated after contract patch to include `getCertificate()`. `web/src/contracts/config.ts` — typed contract config derived from env vars with runtime guard for missing address. `web/src/lib/contract.ts` — typed ethers bridge layer with 9 typed readers and 12 typed writers. All contract calls use the `contract.getFunction("methodName")()` pattern required by ethers v6 under TypeScript strict mode. Three test files covering 43 tests: `config.test.ts` (7 tests), `enums.test.ts` (26 tests), `contract.test.ts` (10 tests). Vitest 4.1.0 installed with full testing stack. `sc/src/IndustrialTraceability.sol` patched to add `getCertificate(uint256)` — total Solidity tests now 65 passing.
 **AI model:** claude-sonnet-4-6 (implementation) + claude-sonnet-4-6 (tests)
-**AI first attempt quality:** ⚠️ Needed 1 iteration (implementation) — `getCertificate()` gap found during ABI extraction, contract patched and ABI rebuilt. ⚠️ Needed internal fixes (tests) — 3 setup issues resolved by agent before final run.
+**AI first attempt quality:** Needed 1 iteration (implementation) — `getCertificate()` gap found during ABI extraction, contract patched and ABI rebuilt. Needed internal fixes (tests) — 3 setup issues resolved by agent before final run.
 **Errors observed:**
 - Missing `getCertificate()` getter: ABI extraction revealed the function was absent from the contract surface. Patched in `IndustrialTraceability.sol`, ABI rebuilt, `contract.ts` updated. Second consecutive step where ABI-first derivation caught a missing getter.
 - `vi.mock` hoisting — factory closures cannot reference module-level const declarations. Resolved by inlining literal values directly inside the factory function body.
@@ -170,6 +170,20 @@
 
 ---
 
+### Session 10 — 2026-03-21 — MongoDB Connection and Models (Phase 3 Step 4)
+**Module:** web
+**What was built:** `web/src/lib/mongodb.ts` — singleton connection with global cache pattern to survive Next.js hot reload. `web/src/models/Material.ts` — Mongoose schema with bigint-to-String serialization, indexes on creator/status/mineralType/blockNumber. `web/src/models/Process.ts` — schema with materialId index. `web/src/models/Certificate.ts` — schema with materialId/status/certificateType/issuerAddress indexes. `web/src/models/Actor.ts` — schema with unique actorAddress index. `web/src/models/Transfer.ts` — schema with from/to/materialId indexes. `web/src/models/index.ts` — barrel export of all five models.
+**AI model:** Sonnet
+**AI first attempt quality:** [ask Jeronimo to fill in]
+**Errors observed:**
+- [ask Jeronimo to fill in]
+**Architectural decisions made this session:**
+- All uint256 fields (materialId, quantity, dateCreated, blockNumber, etc.) are stored in MongoDB as String, not Number. JavaScript cannot safely represent uint256 values as Number (max safe integer is 2^53-1). Values must be serialized to String before storage and parsed back to BigInt when reading. This pattern must be applied consistently in the /api/sync route in Step 5.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
@@ -189,6 +203,8 @@
 3. ethers v6 strict mode requires the `getFunction()` call pattern throughout. Any agent writing contract interaction code must use `contract.getFunction("methodName")()` rather than `contract.methodName()`. This is now locked in CLAUDE.md.
 
 **Phase 3 Step 3 (Session 9 — Web3 context):** Web3 context is the most architecturally sensitive frontend step. Opus plan mode appropriate — MetaMask event listener cleanup, auto-reconnect logic, and chain validation require reasoning about async state race conditions. Key pattern: `cancelled` flag in `useActorRole.ts` useEffect is a deliberate stale-closure guard, not a code smell. Jeronimo reviewed it during QA and confirmed it should stay. The pattern (set flag in cleanup, check flag before calling state setters) is the correct way to prevent state updates from a superseded async call when a dependency like wallet address changes mid-fetch.
+
+**Phase 3 Step 4 (Session 10 — MongoDB models):** MongoDB stores all uint256-derived fields (materialId, quantity, dateCreated, blockNumber, and any similar on-chain numeric field) as String, not Number. This is intentional and non-negotiable: JavaScript's Number type has a max safe integer of 2^53-1, and Ethereum uint256 values routinely exceed this range. Any agent writing the /api/sync route in Step 5 must serialize all such fields to String before writing to MongoDB and parse them back to BigInt when returning to the frontend. Using Number for these fields would introduce silent data corruption for large token IDs or quantities.
 
 ---
 
