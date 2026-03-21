@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
 | Tests | | | 1 |
-| Frontend | | | 5 so far (Steps 0–4 complete) |
+| Frontend | | | 6 so far (Steps 0–5 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -182,6 +182,21 @@
 **Approximate time:** [ask Jeronimo to fill in]
 **AI time saving estimate:** [ask Jeronimo to fill in]
 
+### Session 11 — 2026-03-21 — API Routes and Blockchain Indexer (Phase 3 Step 5)
+**Module:** web
+**What was built:** `web/src/models/SyncState.ts` — tracks last indexed block per contract address for incremental sync. `web/src/app/api/sync/route.ts` — blockchain event indexer that queries all 12 event types via `contract.queryFilter()`, processes each event type with full upsert logic into MongoDB, and updates SyncState with the last indexed block for incremental runs. `web/src/app/api/materials/route.ts` — filtered material reads. `web/src/app/api/materials/[id]/route.ts` — single material by ID. `web/src/app/api/actors/route.ts` — filtered actor reads. `web/src/app/api/certificates/route.ts` — filtered certificate reads. `web/src/app/api/upload/route.ts` — PDF upload using SHA-256 hash via Web Crypto API combined with Pinata IPFS upload, returning cid and documentHash. `web/src/types/api/sync.ts` — SyncStateDocument interface.
+**AI model:** opusplan
+**AI first attempt quality:** [ask Jeronimo to fill in]
+**Errors observed:**
+- [ask Jeronimo to fill in]
+**Architectural decisions made this session:**
+- Incremental sync tracks progress via SyncState document keyed on contract address. On each sync run, `fromBlock` is set to `lastIndexedBlock + 1` to avoid reprocessing events.
+- All 12 `queryFilter` calls run in parallel via `Promise.all` — serializing them would multiply sync latency by the number of event types.
+- For Anvil development the chain is short enough that re-indexing from block 0 is fast, but the incremental pattern must be correct for Sepolia deployment where block history is deep.
+- PDF upload hashes the file via the Web Crypto API (browser-compatible SHA-256) before sending to Pinata, storing both the IPFS CID and the document hash together as required by the Certificate struct spec.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
 ---
 
 ## Error Pattern Analysis
@@ -205,6 +220,8 @@
 **Phase 3 Step 3 (Session 9 — Web3 context):** Web3 context is the most architecturally sensitive frontend step. Opus plan mode appropriate — MetaMask event listener cleanup, auto-reconnect logic, and chain validation require reasoning about async state race conditions. Key pattern: `cancelled` flag in `useActorRole.ts` useEffect is a deliberate stale-closure guard, not a code smell. Jeronimo reviewed it during QA and confirmed it should stay. The pattern (set flag in cleanup, check flag before calling state setters) is the correct way to prevent state updates from a superseded async call when a dependency like wallet address changes mid-fetch.
 
 **Phase 3 Step 4 (Session 10 — MongoDB models):** MongoDB stores all uint256-derived fields (materialId, quantity, dateCreated, blockNumber, and any similar on-chain numeric field) as String, not Number. This is intentional and non-negotiable: JavaScript's Number type has a max safe integer of 2^53-1, and Ethereum uint256 values routinely exceed this range. Any agent writing the /api/sync route in Step 5 must serialize all such fields to String before writing to MongoDB and parse them back to BigInt when returning to the frontend. Using Number for these fields would introduce silent data corruption for large token IDs or quantities.
+
+**Phase 3 Step 5 (Session 11 — API routes + blockchain indexer):** Incremental block indexing requires a SyncState document to track progress per contract address. Always query `fromBlock = lastIndexedBlock + 1` to avoid reprocessing events. For Anvil development the chain is short so re-indexing from 0 is fast, but the pattern must be correct for Sepolia deployment where block history is deep. Key pattern: all 12 `queryFilter` calls run in parallel via `Promise.all` — do not serialize event queries, as doing so would multiply sync latency by the number of event types.
 
 ---
 

@@ -659,6 +659,7 @@ export interface IMongoTransfer
 
 import type { ApiResponse } from "./api/responses";
 export * from "./api/responses";
+export * from "./api/sync";
 
 export type MaterialsApiResponse = ApiResponse<IMongoMaterial[]>;
 export type MaterialByIdApiResponse = ApiResponse<IMongoMaterial>;

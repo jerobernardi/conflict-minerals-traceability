@@ -24,3 +24,6 @@ export type { ActorDocument } from "./Actor";
 
 export { TransferModel } from "./Transfer";
 export type { TransferDocument } from "./Transfer";
+
+export { SyncStateModel } from "./SyncState";
+export type { SyncStateMongoDocument } from "./SyncState";
