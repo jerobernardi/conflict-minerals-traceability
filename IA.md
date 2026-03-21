@@ -163,6 +163,8 @@
 - [ask Jeronimo to fill in]
 **Architectural decisions made this session:**
 - [ask Jeronimo to fill in]
+**QA review notes:**
+- `cancelled` flag in `useActorRole.ts` reviewed and intentionally retained. It is a stale-closure guard: when the wallet address changes mid-fetch, the async callback from the previous address must not update component state. The `cancelled` variable is set to `true` in the `useEffect` cleanup function, and the callback checks it before calling any state setter. This is correct React async hygiene, not technical debt. No change made.
 **Approximate time:** [ask Jeronimo to fill in]
 **AI time saving estimate:** [ask Jeronimo to fill in]
 
@@ -186,7 +188,7 @@
 
 3. ethers v6 strict mode requires the `getFunction()` call pattern throughout. Any agent writing contract interaction code must use `contract.getFunction("methodName")()` rather than `contract.methodName()`. This is now locked in CLAUDE.md.
 
-**Phase 3 Step 3 (Session 9 — Web3 context):** Web3 context is the most architecturally sensitive frontend step. Opus plan mode appropriate — MetaMask event listener cleanup, auto-reconnect logic, and chain validation require reasoning about async state race conditions. Key pattern: cancelled flag in useEffect prevents state updates on unmounted components.
+**Phase 3 Step 3 (Session 9 — Web3 context):** Web3 context is the most architecturally sensitive frontend step. Opus plan mode appropriate — MetaMask event listener cleanup, auto-reconnect logic, and chain validation require reasoning about async state race conditions. Key pattern: `cancelled` flag in `useActorRole.ts` useEffect is a deliberate stale-closure guard, not a code smell. Jeronimo reviewed it during QA and confirmed it should stay. The pattern (set flag in cleanup, check flag before calling state setters) is the correct way to prevent state updates from a superseded async call when a dependency like wallet address changes mid-fetch.
 
 ---
 
