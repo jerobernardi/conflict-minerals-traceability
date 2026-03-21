@@ -650,16 +650,15 @@ export interface IMongoTransfer
 
 // =============================================================================
 // SECTION 7 — API response types
+// ApiResponse<T> generic lives in api/responses.ts.
+// Concrete named aliases stay here to avoid circular imports (they reference
+// IMongoMaterial etc. which are defined above in this same file).
+// We import ApiResponse so we can reference it in the aliases below, then
+// re-export it for external consumers.
 // =============================================================================
 
-/**
- * Generic discriminated union for all API route responses.
- * On success: data is populated, error is null.
- * On failure: data is null, error is a human-readable message string.
- */
-export type ApiResponse<T> =
-  | { data: T; error: null }
-  | { data: null; error: string };
+import type { ApiResponse } from "./api/responses";
+export * from "./api/responses";
 
 export type MaterialsApiResponse = ApiResponse<IMongoMaterial[]>;
 export type MaterialByIdApiResponse = ApiResponse<IMongoMaterial>;
@@ -673,3 +672,10 @@ export type UploadApiResponse = ApiResponse<{
   cid: string;
   documentHash: string;
 }>;
+
+// =============================================================================
+// SECTION 8 — Context and hook types
+// =============================================================================
+
+export * from "./context/web3";
+export * from "./hooks/actorRole";

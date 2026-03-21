@@ -1,4 +1,5 @@
 <!-- CHANGELOG
+2026-03-21 agent-scribe: added DECISION 6 — type file structure mirrored scaffolding rule; mandates that all interfaces, type aliases, and global declarations live in web/src/types/ sub-directories mirrored to the app structure, with no inline type definitions permitted in application files; applies from Phase 3 onward
 2026-03-18 agent-scribe: added DECISION 5 — ethers v6 strict mode contract calls; documents that `contract.getFunction('methodName')(args)` must be used instead of `contract.methodName(args)` due to TypeScript strict mode rejecting direct property access on the Contract type
 2026-03-17 agent-scribe: updated Frontend section — Next.js version string changed from "15" to "16.x" to reflect resolved npm version (16.1.7); added "Resolved Decisions" subsection documenting four breaking-change decisions from Session 6 (toast→sonner, form removal, Next.js version lock, strict tsconfig + generated file fix policy)
 -->
@@ -234,6 +235,28 @@ Use `contract.getFunction('methodName')(args)` — not `contract.methodName(args
 TypeScript strict mode rejects direct property access on the `Contract` type.
 This pattern is used throughout `web/src/lib/contract.ts` and must be
 followed in any future contract interaction code.
+
+**DECISION 6 — Type file structure — mirrored scaffolding rule:**
+Every interface, type alias, and global declaration lives in `web/src/types/` mirroring the app structure:
+
+```
+web/src/types/
+├── index.ts           ← domain types, re-exports everything
+├── context/           ← context value interfaces
+├── hooks/             ← hook return type interfaces
+├── api/               ← API response types
+├── components/        ← component prop interfaces
+└── global.d.ts        ← global declarations (window.ethereum)
+```
+
+Rules:
+- No inline interface or type definitions in application files
+- No inline global declarations in application files
+- All types imported exclusively from `@/types`
+- `index.ts` re-exports all sub-module types
+- Agent-frontend must create the types file before the application file for every new interface introduced
+
+This rule applies to every step from Step 3 onward.
 
 ### Database & Storage
 - **Database:** MongoDB with Mongoose ODM

@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
 | Tests | | | 1 |
-| Frontend | | | 3 so far (Steps 0-2 complete, 43 frontend tests passing) |
+| Frontend | | | 4 so far (Steps 0–3 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -154,6 +154,20 @@
 
 ---
 
+### Session 9 — 2026-03-21 — Web3 Context and Wallet Hooks (Phase 3 Step 3)
+**Module:** web
+**What was built:** `web/src/contexts/Web3Context.tsx` — MetaMask provider with full connection lifecycle, auto-reconnect from localStorage, account change and chain change event handling, and network validation. `web/src/hooks/useWallet.ts` — thin context consumer exposing wallet state. `web/src/hooks/useContract.ts` — typed contract instance with signer/provider/fallback cascade. `web/src/hooks/useActorRole.ts` — actor registration fetcher with isAdmin detection and refetch trigger. `web/src/app/layout.tsx` updated to wrap the application in Web3Provider.
+**AI model:** opusplan (Claude Opus 4.6 in plan mode)
+**AI first attempt quality:** [ask Jeronimo to fill in]
+**Errors observed:**
+- [ask Jeronimo to fill in]
+**Architectural decisions made this session:**
+- [ask Jeronimo to fill in]
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
@@ -171,6 +185,8 @@
 2. `const enum` is erased at runtime — Vitest cannot test enum values as objects. Always test label maps (`ActorRoleLabel`, `MaterialStatusLabel`, etc.) as the proxy for enum completeness. Never write a test that attempts to iterate over or inspect a const enum at runtime.
 
 3. ethers v6 strict mode requires the `getFunction()` call pattern throughout. Any agent writing contract interaction code must use `contract.getFunction("methodName")()` rather than `contract.methodName()`. This is now locked in CLAUDE.md.
+
+**Phase 3 Step 3 (Session 9 — Web3 context):** Web3 context is the most architecturally sensitive frontend step. Opus plan mode appropriate — MetaMask event listener cleanup, auto-reconnect logic, and chain validation require reasoning about async state race conditions. Key pattern: cancelled flag in useEffect prevents state updates on unmounted components.
 
 ---
 
