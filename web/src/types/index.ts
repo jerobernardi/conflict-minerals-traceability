@@ -680,3 +680,9 @@ export type UploadApiResponse = ApiResponse<{
 
 export * from "./context/web3";
 export * from "./hooks/actorRole";
+
+// =============================================================================
+// SECTION 9 — Component prop types
+// =============================================================================
+
+export * from "./components/layout";

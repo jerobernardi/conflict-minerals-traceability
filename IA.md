@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
 | Tests | | | 1 |
-| Frontend | | | 6 so far (Steps 0–5 complete) |
+| Frontend | | | 7 so far (Steps 0–6 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -197,6 +197,27 @@
 **Approximate time:** [ask Jeronimo to fill in]
 **AI time saving estimate:** [ask Jeronimo to fill in]
 
+### Session 12 — 2026-03-22 — Layout and Shared Components (Phase 3 Step 6)
+**Module:** web
+**What was built:** Type file `web/src/types/components/layout.ts` defining NavItem, HeaderProps, and RoleGuardProps interfaces. Layout components: `web/src/components/layout/Header.tsx` with role-conditional navigation, wallet connect/disconnect, address truncation, and role badges; `web/src/components/layout/Sidebar.tsx` as a stub reserved for future navigation expansion. Shared components: `web/src/components/shared/ConnectWallet.tsx` as the landing call-to-action for unauthenticated users; `web/src/components/shared/RoleGuard.tsx` centralizing role-based access control across loading, auth, and role states; `web/src/components/shared/LoadingSpinner.tsx` and `web/src/components/shared/ErrorAlert.tsx` as reusable feedback primitives; `web/src/components/shared/PageHeader.tsx` as a reusable page title component. `web/src/app/layout.tsx` updated to include Header and the main container wrapper.
+**AI model:** claude-sonnet-4-6 (agent-frontend) + claude-sonnet-4-6 (agent-scribe)
+**AI first attempt quality:** [ask Jeronimo to fill in]
+**Errors observed:**
+- [ask Jeronimo to fill in]
+**Architectural decisions made this session:**
+- RoleGuard pattern centralizes all access control logic in one component. Every protected page wraps its content in `<RoleGuard allowedRoles={[...]}>` rather than implementing its own role checks. Admin bypasses role checks — isAdmin is always checked before the role array.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+#### Source fixes applied during testing
+1. `types/components/layout.ts` — added `adminOnly?: boolean` to the `NavItem` interface.
+2. `app/layout.tsx` — marked the Admin nav item with `adminOnly: true`.
+3. `components/layout/Header.tsx` — added `if (item.adminOnly && !isAdmin) return false` guard in the nav item visibility filter so the Admin link is hidden from non-admin actors at the header level (not just behind RoleGuard on the destination page).
+
+#### Test authoring fixes
+- `/trace/i` regex matched the brand link "MineralTrace" — switched to exact string `"Trace"` to avoid the false positive.
+- `getByText("Admin")` matched both the nav link and the role badge when connected as Admin — switched to `container.querySelector('[data-slot="badge"]')` to target the Radix badge primitive directly.
+
 ---
 
 ## Error Pattern Analysis
@@ -222,6 +243,10 @@
 **Phase 3 Step 4 (Session 10 — MongoDB models):** MongoDB stores all uint256-derived fields (materialId, quantity, dateCreated, blockNumber, and any similar on-chain numeric field) as String, not Number. This is intentional and non-negotiable: JavaScript's Number type has a max safe integer of 2^53-1, and Ethereum uint256 values routinely exceed this range. Any agent writing the /api/sync route in Step 5 must serialize all such fields to String before writing to MongoDB and parse them back to BigInt when returning to the frontend. Using Number for these fields would introduce silent data corruption for large token IDs or quantities.
 
 **Phase 3 Step 5 (Session 11 — API routes + blockchain indexer):** Incremental block indexing requires a SyncState document to track progress per contract address. Always query `fromBlock = lastIndexedBlock + 1` to avoid reprocessing events. For Anvil development the chain is short so re-indexing from 0 is fast, but the pattern must be correct for Sepolia deployment where block history is deep. Key pattern: all 12 `queryFilter` calls run in parallel via `Promise.all` — do not serialize event queries, as doing so would multiply sync latency by the number of event types.
+
+**Phase 3 Step 6 (Session 12 — Layout and shared components):** RoleGuard pattern centralizes all access control logic in one component. Every protected page wraps its content in `<RoleGuard allowedRoles={[...]}>` rather than implementing its own role checks. Admin bypasses role checks — always check isAdmin before checking the role array. This prevents the common mistake of building per-page role logic that drifts out of sync when roles are added or modified.
+
+**Phase 3 Step 6 (tests):** RTL role queries with regex can match unexpected elements — prefer exact string names when the component contains other text that partially matches the regex (e.g. `/trace/i` matched "MineralTrace" in addition to the intended "Trace" nav link). Radix/Base UI components expose `data-slot` attributes that are useful for targeting specific primitive elements (badge, trigger, etc.) when text content is ambiguous (e.g. `container.querySelector('[data-slot="badge"]')` to isolate a role badge from a nav link that shares the same label).
 
 ---
 
