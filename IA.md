@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
 | Tests | | | 1 |
-| Frontend | | | 7 so far (Steps 0–6 complete) |
+| Frontend | | | 8 so far (Steps 0–7 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -218,6 +218,18 @@
 - `/trace/i` regex matched the brand link "MineralTrace" — switched to exact string `"Trace"` to avoid the false positive.
 - `getByText("Admin")` matched both the nav link and the role badge when connected as Admin — switched to `container.querySelector('[data-slot="badge"]')` to target the Radix badge primitive directly.
 
+### Session 13 — 2026-03-23 — Landing Page and Actor Registration (Phase 3 Step 7)
+**Module:** web
+**What was built:** Type files: `web/src/types/components/registration.ts` defining form value and component prop interfaces; `web/src/types/enums/userStatus.ts` defining the UserStatus const enum. Landing page: `web/src/app/page.tsx` implementing six distinct states — not connected, not registered, pending, rejected, approved (redirect to dashboard), and loading. Components: `web/src/components/actors/ActorRegistrationForm.tsx` with react-hook-form + zod validation, `registerActor` contract write, sonner toasts, loading states, and ethers error parsing; `web/src/components/actors/PendingApprovalState.tsx` with pending review UI and a manual refresh trigger; `web/src/components/actors/RejectedState.tsx` with rejection UI and a re-registration option.
+**AI model:** opusplan (claude-opus-4-6 for planning, claude-sonnet-4-6 for execution)
+**AI first attempt quality:** [ask Jeronimo to fill in]
+**Errors observed:**
+- [ask Jeronimo to fill in]
+**Architectural decisions made this session:**
+- First step with real contract writes. Pattern for all future write operations: (1) check signer exists before attempting write; (2) set loading state before contract call; (3) wrap in try/catch/finally — always reset loading in finally; (4) parse ethers error messages for user-friendly toasts; (5) distinguish known contract errors (ActorAlreadyRegistered) from unknown errors; (6) call success callback only after confirmed receipt.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
 ---
 
 ## Error Pattern Analysis
@@ -245,6 +257,8 @@
 **Phase 3 Step 5 (Session 11 — API routes + blockchain indexer):** Incremental block indexing requires a SyncState document to track progress per contract address. Always query `fromBlock = lastIndexedBlock + 1` to avoid reprocessing events. For Anvil development the chain is short so re-indexing from 0 is fast, but the pattern must be correct for Sepolia deployment where block history is deep. Key pattern: all 12 `queryFilter` calls run in parallel via `Promise.all` — do not serialize event queries, as doing so would multiply sync latency by the number of event types.
 
 **Phase 3 Step 6 (Session 12 — Layout and shared components):** RoleGuard pattern centralizes all access control logic in one component. Every protected page wraps its content in `<RoleGuard allowedRoles={[...]}>` rather than implementing its own role checks. Admin bypasses role checks — always check isAdmin before checking the role array. This prevents the common mistake of building per-page role logic that drifts out of sync when roles are added or modified.
+
+**Phase 3 Step 7 (Session 13 — Landing page + actor registration):** First step with real contract writes. Pattern for all future write operations: (1) check signer exists before attempting write; (2) set loading state before contract call; (3) wrap in try/catch/finally — always reset loading in finally; (4) parse ethers error messages for user-friendly toasts; (5) distinguish known contract errors (ActorAlreadyRegistered) from unknown errors; (6) call success callback only after confirmed receipt.
 
 **Phase 3 Step 6 (tests):** RTL role queries with regex can match unexpected elements — prefer exact string names when the component contains other text that partially matches the regex (e.g. `/trace/i` matched "MineralTrace" in addition to the intended "Trace" nav link). Radix/Base UI components expose `data-slot` attributes that are useful for targeting specific primitive elements (badge, trigger, etc.) when text content is ambiguous (e.g. `container.querySelector('[data-slot="badge"]')` to isolate a role badge from a nav link that shares the same label).
 
