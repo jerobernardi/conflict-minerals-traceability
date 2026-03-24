@@ -14,9 +14,12 @@
  * DECISION 7 NOTE: This is a const enum. All cross-module numeric references
  * must use literal values. In-file references are safe (TypeScript inlines them).
  */
-export const enum UserStatus {
+export const enum ActorStatus {
   Pending = 0,
   Approved = 1,
   Rejected = 2,
   Canceled = 3,
 }
+
+// Backward-compatibility alias — canonical name is ActorStatus
+export { ActorStatus as UserStatus };

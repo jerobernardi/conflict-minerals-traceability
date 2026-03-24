@@ -335,6 +335,71 @@ describe("GET /api/sync", () => {
   });
 
   // -------------------------------------------------------------------------
+  // ActorApproved event → update actor status to 1
+  //
+  // NOTE: The sync route (web/src/app/api/sync/route.ts) does NOT yet handle
+  // the ActorApproved event. It only processes ActorRegistered and
+  // ActorDeactivated. These tests define the expected behavior for the next
+  // implementation step — they will fail until the route is updated.
+  // -------------------------------------------------------------------------
+
+  it("should handle ActorApproved event and update actor status to 1", async () => {
+    const actorAddress = "0xActorAddr";
+
+    refs.queryFilter.mockImplementation((eventName: string) => {
+      if (eventName === "ActorApproved") {
+        return Promise.resolve([makeLog({ actorAddress })]);
+      }
+      return Promise.resolve([]);
+    });
+
+    await GET();
+
+    // ActorStatus.Approved = 1
+    expect(refs.actorFindOneAndUpdate).toHaveBeenCalledWith(
+      { actorAddress },
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 1, // ActorStatus.Approved = 1
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  // -------------------------------------------------------------------------
+  // ActorRejected event → update actor status to 2
+  //
+  // NOTE: The sync route does NOT yet handle the ActorRejected event.
+  // This test defines the expected behavior for the next implementation step —
+  // it will fail until the route is updated.
+  // -------------------------------------------------------------------------
+
+  it("should handle ActorRejected event and update actor status to 2", async () => {
+    const actorAddress = "0xActorAddr";
+
+    refs.queryFilter.mockImplementation((eventName: string) => {
+      if (eventName === "ActorRejected") {
+        return Promise.resolve([makeLog({ actorAddress })]);
+      }
+      return Promise.resolve([]);
+    });
+
+    await GET();
+
+    // ActorStatus.Rejected = 2
+    expect(refs.actorFindOneAndUpdate).toHaveBeenCalledWith(
+      { actorAddress },
+      expect.objectContaining({
+        $set: expect.objectContaining({
+          status: 2, // ActorStatus.Rejected = 2
+        }),
+      }),
+      expect.anything()
+    );
+  });
+
+  // -------------------------------------------------------------------------
   // CertificateIssued event → upsert certificate
   // -------------------------------------------------------------------------
 

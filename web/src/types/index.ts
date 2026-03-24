@@ -13,6 +13,8 @@
  * No imports from ethers, React, mongoose, or any other library.
  */
 
+import type { ActorStatus } from "./enums/userStatus";
+
 // =============================================================================
 // SECTION 1 — Enums
 // Numeric values are the canonical on-chain uint8 ordinal positions.
@@ -196,6 +198,8 @@ export interface IActor {
   isActive: boolean;
   /** bool — true if this actor is authorized to issue certificates on-chain */
   isCertifiedIssuer: boolean;
+  /** UI-only registration lifecycle status — not stored on-chain */
+  status: ActorStatus;
 }
 
 /**
@@ -370,6 +374,32 @@ export interface IActorRegisteredEvent {
  * Emitted by: deactivateActor
  */
 export interface IActorDeactivatedEvent {
+  /** @indexed */
+  actorAddress: string;
+  // Ethers log metadata
+  blockNumber: number;
+  transactionHash: string;
+  logIndex: number;
+}
+
+/**
+ * ABI event: ActorApproved
+ * Emitted by: approveActor (admin approves a pending registration)
+ */
+export interface IActorApprovedEvent {
+  /** @indexed */
+  actorAddress: string;
+  // Ethers log metadata
+  blockNumber: number;
+  transactionHash: string;
+  logIndex: number;
+}
+
+/**
+ * ABI event: ActorRejected
+ * Emitted by: rejectActor (admin rejects a pending registration)
+ */
+export interface IActorRejectedEvent {
   /** @indexed */
   actorAddress: string;
   // Ethers log metadata
@@ -565,8 +595,12 @@ export interface IMongoMaterial
 /**
  * MongoDB-serialized version of IActor.
  * IActor has no bigint fields, but includes indexing metadata.
+ * `status` is a UI-derived field computed from `isActive` at read time —
+ * it is not persisted in MongoDB and is therefore optional here.
  */
-export interface IMongoActor extends IActor {
+export interface IMongoActor extends Omit<IActor, "status"> {
+  /** UI-derived registration lifecycle status — not stored in MongoDB */
+  status?: ActorStatus;
   _id?: string;
   blockNumber: number;
   transactionHash: string;

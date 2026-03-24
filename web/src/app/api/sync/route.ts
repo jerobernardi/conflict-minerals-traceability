@@ -105,6 +105,8 @@ export async function GET(): Promise<
       certificateRevokedLogs,
       actorRegisteredLogs,
       actorDeactivatedLogs,
+      actorApprovedLogs,
+      actorRejectedLogs,
       transferRequestedLogs,
       transferAcceptedLogs,
       transferRejectedLogs,
@@ -126,6 +128,8 @@ export async function GET(): Promise<
       contract.queryFilter("CertificateRevoked", fromBlock, currentBlock),
       contract.queryFilter("ActorRegistered", fromBlock, currentBlock),
       contract.queryFilter("ActorDeactivated", fromBlock, currentBlock),
+      contract.queryFilter("ActorApproved", fromBlock, currentBlock),
+      contract.queryFilter("ActorRejected", fromBlock, currentBlock),
       contract.queryFilter("TransferRequested", fromBlock, currentBlock),
       contract.queryFilter(
         "TransferAccepted",
@@ -407,6 +411,38 @@ export async function GET(): Promise<
       await ActorModel.findOneAndUpdate(
         { actorAddress },
         { $set: { isActive: false } }
+      );
+      totalEventsProcessed++;
+    }
+
+    // --- ActorApproved ---
+    for (const log of actorApprovedLogs) {
+      if (!("args" in log)) continue;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const args = log.args as any;
+      const actorAddress: string = String(args.actorAddress);
+
+      // ActorStatus.Approved = 1
+      await ActorModel.findOneAndUpdate(
+        { actorAddress },
+        { $set: { isActive: true, status: 1 } },
+        { new: true }
+      );
+      totalEventsProcessed++;
+    }
+
+    // --- ActorRejected ---
+    for (const log of actorRejectedLogs) {
+      if (!("args" in log)) continue;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const args = log.args as any;
+      const actorAddress: string = String(args.actorAddress);
+
+      // ActorStatus.Rejected = 2
+      await ActorModel.findOneAndUpdate(
+        { actorAddress },
+        { $set: { isActive: false, status: 2 } },
+        { new: true }
       );
       totalEventsProcessed++;
     }

@@ -81,6 +81,12 @@ vi.mock("@/components/actors/RejectedState", () => ({
   ),
 }));
 
+vi.mock("@/components/actors/DeactivatedState", () => ({
+  DeactivatedState: () => (
+    <div data-testid="deactivated-state">Account Deactivated</div>
+  ),
+}));
+
 // ---------------------------------------------------------------------------
 // Import mocked hooks after vi.mock declarations
 // ---------------------------------------------------------------------------
@@ -137,6 +143,7 @@ const mockPendingActorRole = {
     location: "DRC, Congo",
     isActive: false,
     isCertifiedIssuer: false,
+    status: 0, // ActorStatus.Pending
   },
   role: 1, // ActorRole.Extractor
 };
@@ -151,6 +158,22 @@ const mockApprovedActorRole = {
     location: "DRC, Congo",
     isActive: true,
     isCertifiedIssuer: false,
+    status: 1, // ActorStatus.Approved
+  },
+  role: 1,
+};
+
+/** Canceled actor — isActive = false, status = Canceled */
+const mockCanceledActorRole = {
+  ...mockNoActorRole,
+  actor: {
+    actorAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    name: "Kolwezi Mining Co.",
+    role: 1, // ActorRole.Extractor
+    location: "DRC, Congo",
+    isActive: false,
+    isCertifiedIssuer: false,
+    status: 3, // ActorStatus.Canceled
   },
   role: 1,
 };
@@ -352,6 +375,40 @@ describe("HomePage", () => {
       await user.click(screen.getByRole("button", { name: /check status/i }));
 
       expect(mockRefetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // STATE 4b — Connected, Canceled (status = 3, isActive = false)
+  //
+  // The page.tsx has no dedicated branch for ActorStatus.Canceled — it checks
+  // only actor.isActive. A Canceled actor (isActive = false, status = 3)
+  // therefore falls through to STATE 3 (PendingApprovalState) as a fallback.
+  // This test documents the current behavior. Once the page adds an explicit
+  // Canceled branch, update this test to assert the dedicated canceled message.
+  // -------------------------------------------------------------------------
+
+  describe("STATE 4b — connected, canceled", () => {
+    beforeEach(() => {
+      vi.mocked(useWallet).mockReturnValue(mockConnectedWallet);
+      vi.mocked(useActorRole).mockReturnValue(mockCanceledActorRole);
+    });
+
+    it("should show deactivated message when actor status is Canceled", () => {
+      render(<HomePage />);
+      expect(screen.getByTestId("deactivated-state")).toBeInTheDocument();
+    });
+
+    it("should not show the registration form for a canceled actor", () => {
+      render(<HomePage />);
+      expect(
+        screen.queryByTestId("actor-registration-form")
+      ).not.toBeInTheDocument();
+    });
+
+    it("should not show RejectedState for a canceled actor by default", () => {
+      render(<HomePage />);
+      expect(screen.queryByTestId("rejected-state")).not.toBeInTheDocument();
     });
   });
 

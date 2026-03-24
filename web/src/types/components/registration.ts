@@ -44,3 +44,14 @@ export interface RejectedStateProps {
   /** Called when the user wants to start a new registration attempt. */
   onRequestAgain: () => void;
 }
+
+/**
+ * Props for the DeactivatedState component.
+ * Shown when the connected actor's account has been canceled (status = 3)
+ * by the platform administrator. No actions are available — read-only state.
+ *
+ * The interface is intentionally empty per DECISION 6 (mirrored scaffolding)
+ * to allow future extension (e.g. a contactEmail prop) without a types refactor.
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface DeactivatedStateProps {}

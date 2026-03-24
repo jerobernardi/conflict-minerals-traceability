@@ -3,28 +3,30 @@
 /**
  * web/src/app/page.tsx
  *
- * Landing page. Renders one of six states based on wallet connection
+ * Landing page. Renders one of seven states based on wallet connection
  * and on-chain actor registration status.
  *
- * State machine:
- *   STATE 1 — Not connected            → Hero + ConnectWallet
- *   STATE 2 — Connected, not registered → ActorRegistrationForm
- *   STATE 3 — Connected, pending        → PendingApprovalState
- *             (registered on-chain, isActive = false, not previously rejected)
- *   STATE 4 — Connected, rejected       → RejectedState
- *             (local flag set after admin deactivates; user can re-register)
- *   STATE 5 — Connected, approved       → redirect to /dashboard
- *   STATE 6 — Loading                   → LoadingSpinner
+ * State machine (evaluated top-to-bottom):
+ *   STATE 1 — isLoading                  → LoadingSpinner
+ *   STATE 2 — Not connected              → Hero + ConnectWallet
+ *   STATE 3 — Connected, not registered  → ActorRegistrationForm
+ *   STATE 4 — actor.status === 0         → PendingApprovalState
+ *             (ActorStatus.Pending — registered, awaiting admin approval)
+ *   STATE 5 — actor.status === 1         → redirect to /dashboard
+ *             (ActorStatus.Approved — active actor)
+ *   STATE 6 — actor.status === 2         → RejectedState
+ *             (ActorStatus.Rejected — admin rejected; user may re-register)
+ *   STATE 7 — actor.status === 3         → DeactivatedState
+ *             (ActorStatus.Canceled — admin deactivated; read-only)
  *
- * IActor.isActive mapping:
- *   null actor          → not registered (STATE 2)
- *   isActive = true     → approved (STATE 5)
- *   isActive = false    → pending admin action (STATE 3)
- *     The page tracks a local "showRejected" flag so users who were
- *     deactivated and want to re-register can see the RejectedState (STATE 4).
+ * ActorStatus numeric mapping (DECISION 7 — const enum erasure):
+ *   ActorStatus.Pending  = 0
+ *   ActorStatus.Approved = 1
+ *   ActorStatus.Rejected = 2
+ *   ActorStatus.Canceled = 3
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, Link2, FileCheck } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
@@ -34,6 +36,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ActorRegistrationForm } from "@/components/actors/ActorRegistrationForm";
 import { PendingApprovalState } from "@/components/actors/PendingApprovalState";
 import { RejectedState } from "@/components/actors/RejectedState";
+import { DeactivatedState } from "@/components/actors/DeactivatedState";
 import {
   Card,
   CardContent,
@@ -135,19 +138,27 @@ export default function HomePage() {
   const { actor, isLoading, refetch } = useActorRole();
   const router = useRouter();
 
-  // Local flag: when true, show RejectedState even if actor.isActive = false.
-  // Set to true once an admin deactivation is detected and the user has
-  // been redirected back to re-registration.
-  const [showRejected, setShowRejected] = useState(false);
+  // When true, show the ActorRegistrationForm even if actor.status === 2
+  // (Rejected). The user clicked "Submit New Registration" on RejectedState,
+  // so we surface the form so they can re-register with updated information.
+  // Reset to false on successful re-submission (onSuccess calls refetch, which
+  // will update actor.status — the state machine then transitions away on its
+  // own).
+  const [showReregistration, setShowReregistration] = useState(false);
+
+  const handleRequestAgain = useCallback(() => {
+    setShowReregistration(true);
+  }, []);
 
   // STATE 5 — Approved: redirect to /dashboard
+  // ActorStatus.Approved = 1 (DECISION 7: numeric literal)
   useEffect(() => {
-    if (!isLoading && isConnected && actor?.isActive === true) {
+    if (!isLoading && isConnected && actor?.status === 1) {
       router.push("/dashboard");
     }
   }, [isLoading, isConnected, actor, router]);
 
-  // STATE 6 — Loading
+  // STATE 1 — Loading
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -156,24 +167,48 @@ export default function HomePage() {
     );
   }
 
-  // STATE 1 — Not connected
+  // STATE 2 — Not connected
   if (!isConnected) {
     return <HeroState />;
   }
 
-  // STATE 2 — Connected, not registered
-  if (actor === null) {
+  // STATE 3 — Connected, not registered OR re-registering after rejection
+  if (actor === null || showReregistration) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 py-16">
-        <ActorRegistrationForm onSuccess={refetch} />
+        <ActorRegistrationForm
+          onSuccess={() => {
+            setShowReregistration(false);
+            refetch();
+          }}
+        />
       </div>
     );
   }
 
-  // Connected and actor exists below here
+  // Connected and actor exists below here.
+  // All branches use actor.status numeric literals per DECISION 7.
+  //
+  // ActorStatus.Pending  = 0
+  // ActorStatus.Approved = 1
+  // ActorStatus.Rejected = 2
+  // ActorStatus.Canceled = 3
 
-  // STATE 5 — Approved (redirect in progress, show spinner)
-  if (actor.isActive) {
+  // STATE 4 — Pending admin approval
+  // ActorStatus.Pending = 0
+  if (actor.status === 0) {
+    return (
+      <PendingApprovalState
+        actorName={actor.name}
+        role={actor.role}
+        onRefresh={refetch}
+      />
+    );
+  }
+
+  // STATE 5 — Approved (redirect in progress, show spinner while useEffect fires)
+  // ActorStatus.Approved = 1
+  if (actor.status === 1) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <LoadingSpinner size="lg" label="Redirecting to dashboard..." />
@@ -181,36 +216,31 @@ export default function HomePage() {
     );
   }
 
-  // actor.isActive === false — either Pending or Rejected
-  // STATE 4 — User chose "Submit New Registration" after rejection
-  if (showRejected) {
+  // STATE 6 — Rejected by admin; user may submit a new registration
+  // ActorStatus.Rejected = 2
+  if (actor.status === 2) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 py-16">
-        <RejectedState
-          onRequestAgain={() => {
-            setShowRejected(false);
-          }}
-        />
+        <RejectedState onRequestAgain={handleRequestAgain} />
       </div>
     );
   }
 
-  // STATE 3 — Pending admin approval (isActive = false, first-time state)
+  // STATE 7 — Account canceled (deactivated) by admin; read-only
+  // ActorStatus.Canceled = 3
+  if (actor.status === 3) {
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4 py-16">
+        <DeactivatedState />
+      </div>
+    );
+  }
+
+  // Fallback — unknown status; should not be reachable with a valid contract.
+  // Render the loading spinner rather than a blank page.
   return (
-    <PendingApprovalState
-      actorName={actor.name}
-      role={actor.role}
-      onRefresh={() => {
-        refetch();
-        // If after a refresh the actor is still inactive, it may have been
-        // rejected. Surface the rejected state so the user can re-register.
-        // We defer this check to the next render via the useEffect above.
-        // If the admin deactivates and the actor was previously active,
-        // the page transitions directly. For now, a manual "rejected" path
-        // is surfaced via a dedicated button on PendingApprovalState.
-        // The RejectedState is reachable via setShowRejected(true) here
-        // once the contract surfaces a rejection signal.
-      }}
-    />
+    <div className="flex min-h-screen items-center justify-center">
+      <LoadingSpinner size="lg" label="Loading your profile..." />
+    </div>
   );
 }

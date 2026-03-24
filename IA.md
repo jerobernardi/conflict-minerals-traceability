@@ -12,9 +12,9 @@
 
 | Module | Estimated time without AI | Actual time with AI | Sessions |
 |---|---|---|---|
-| Smart contract | | | 2 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2) |
+| Smart contract | | | 3 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2; reopened Session 14 for approval flow: approveActor, rejectActor, ActorStatus enum, 12 new tests) |
 | Tests | | | 1 |
-| Frontend | | | 8 so far (Steps 0–7 complete) |
+| Frontend | | | 9 so far (Steps 0–7 + approval wiring (Session 14)) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -218,6 +218,47 @@
 - `/trace/i` regex matched the brand link "MineralTrace" — switched to exact string `"Trace"` to avoid the false positive.
 - `getByText("Admin")` matched both the nav link and the role badge when connected as Admin — switched to `container.querySelector('[data-slot="badge"]')` to target the Radix badge primitive directly.
 
+### Session 14 — 2026-03-23 — Contract Approval Flow + Frontend Wiring
+**Module:** sc + web
+**What was built:**
+
+Contract patch (sc/):
+- `ActorStatus` enum added: `Pending=0 / Approved=1 / Rejected=2 / Canceled=3`
+- `Actor` struct gains `status: ActorStatus` field
+- `registerActor` now sets `isActive=false` + `status=Pending`
+- `approveActor()` — admin only, sets `isActive=true` + `status=Approved`
+- `rejectActor()` — admin only, sets `status=Rejected`
+- `deactivateActor` now also sets `status=Canceled`
+- New events: `ActorApproved`, `ActorRejected`
+- New custom error: `InvalidActorStatus`
+- 78/78 Forge tests passing (66 pre-existing + 12 new GROUP 1B)
+
+Frontend updates (web/):
+- ABI rebuilt — 57 → 62 entries (+5 new entries for new functions/events)
+- `IActor` gains `status: ActorStatus` field
+- `ActorStatus` canonical enum added; `UserStatus` aliased to it
+- `IMongoActor` omits `status` (derived field, not persisted)
+- `approveActor()` and `rejectActor()` typed writers added to contract lib
+- `mapActor` computes `status` from `isActive` via numeric literals (DECISION 7)
+- Sync route handles `ActorApproved` + `ActorRejected` events using `findOneAndUpdate` with `$set` operator
+- Landing page full state machine implemented:
+  - isLoading / not connected / unregistered / Pending / Approved (redirect) / Rejected / Canceled (new)
+- `DeactivatedState` component added for `ActorStatus.Canceled` (STATE 7)
+- 281/281 frontend tests passing
+
+**AI model:** claude-opus-4-6 (contract planning) + claude-sonnet-4-6 (frontend wiring)
+**AI first attempt quality:** ⚠️ 2 iterations — sync route tests failed on first pass (`updateOne` vs `findOneAndUpdate` mismatch); `DeactivatedState` branch and page.test.tsx mock added in second pass
+**Root cause documented:** `registerActor` originally set `isActive=true`; contract did not implement required approval queue from TFM spec. Gap caught during frontend state machine implementation.
+**Errors observed:**
+- `ActorModel.updateOne` used in sync route instead of `findOneAndUpdate` — tests mock `findOneAndUpdate`, route used `updateOne`. Fixed by aligning route to test expectation.
+- STATE 4b Canceled test failed — `page.tsx` had no dedicated `status === 3` branch; Canceled actors fell through to `PendingApprovalState`. Fixed by adding `DeactivatedState` branch.
+**Architectural decisions made this session:**
+- None added to CLAUDE.md this session — existing DECISION 7 (const enum erasure) already covered the `mapActor` numeric literal pattern used here.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+---
+
 ### Session 13 — 2026-03-23 — Landing Page and Actor Registration (Phase 3 Step 7)
 **Module:** web
 **What was built:** Type files: `web/src/types/components/registration.ts` defining form value and component prop interfaces; `web/src/types/enums/userStatus.ts` defining the UserStatus const enum. Landing page: `web/src/app/page.tsx` implementing six distinct states — not connected, not registered, pending, rejected, approved (redirect to dashboard), and loading. Components: `web/src/components/actors/ActorRegistrationForm.tsx` with react-hook-form + zod validation, `registerActor` contract write, sonner toasts, loading states, and ethers error parsing; `web/src/components/actors/PendingApprovalState.tsx` with pending review UI and a manual refresh trigger; `web/src/components/actors/RejectedState.tsx` with rejection UI and a re-registration option.
@@ -261,6 +302,17 @@
 **Phase 3 Step 7 (Session 13 — Landing page + actor registration):** First step with real contract writes. Pattern for all future write operations: (1) check signer exists before attempting write; (2) set loading state before contract call; (3) wrap in try/catch/finally — always reset loading in finally; (4) parse ethers error messages for user-friendly toasts; (5) distinguish known contract errors (ActorAlreadyRegistered) from unknown errors; (6) call success callback only after confirmed receipt.
 
 **Phase 3 Step 6 (tests):** RTL role queries with regex can match unexpected elements — prefer exact string names when the component contains other text that partially matches the regex (e.g. `/trace/i` matched "MineralTrace" in addition to the intended "Trace" nav link). Radix/Base UI components expose `data-slot` attributes that are useful for targeting specific primitive elements (badge, trigger, etc.) when text content is ambiguous (e.g. `container.querySelector('[data-slot="badge"]')` to isolate a role badge from a nav link that shares the same label).
+
+### Patterns confirmed in Session 14
+
+**MongoDB update method consistency:**
+Use `findOneAndUpdate` with `$set` operator — not `updateOne` — when test suites need to assert on call signatures consistently. `updateOne` is not mocked in the test factory pattern used in this project.
+
+**State machine branch coverage:**
+Always write the failing test first when adding a new branch to a state machine component. The test documents expected behavior and catches missing branches (e.g. `Canceled` falling through to `Pending`) immediately before any code is written.
+
+**Contract status modeling:**
+`isActive: bool` is insufficient to represent four-state approval flows. Always model explicit status enums when the domain requires more than two states. The `ActorStatus` enum (`Pending/Approved/Rejected/Canceled`) replaces the implicit boolean-only approach.
 
 ---
 

@@ -56,6 +56,7 @@ const MOCK_ACTOR: IActor = {
   location: "DRC",
   isActive: true,
   isCertifiedIssuer: false,
+  status: 1 as never, // ActorStatus.Approved = 1
 };
 
 // ---------------------------------------------------------------------------

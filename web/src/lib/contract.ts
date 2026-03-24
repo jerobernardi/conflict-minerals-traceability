@@ -127,13 +127,17 @@ function mapCertificate(raw: any): ICertificate {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapActor(raw: any): IActor {
+  const isActive = Boolean(raw.isActive);
   return {
     actorAddress: String(raw.actorAddress),
     name: String(raw.name),
     role: Number(raw.role) as ActorRole,
     location: String(raw.location),
-    isActive: Boolean(raw.isActive),
+    isActive,
     isCertifiedIssuer: Boolean(raw.isCertifiedIssuer),
+    // Derive UI status from on-chain isActive flag.
+    // ActorStatus.Approved = 1, ActorStatus.Pending = 0 (DECISION 7: numeric literals)
+    status: isActive ? 1 : 0,
   };
 }
 
@@ -349,6 +353,32 @@ export async function deactivateActor(
 ): Promise<ContractTransactionReceipt> {
   const contract = getContract(signer);
   return sendAndWait(contract.getFunction("deactivateActor")(actorAddress));
+}
+
+/**
+ * Approves a pending actor registration, setting their account to active.
+ * Admin-only — will revert if signer is not the contract admin.
+ * Calls: approveActor(address actorAddress)
+ */
+export async function approveActor(
+  signer: Signer,
+  actorAddress: string
+): Promise<ContractTransactionReceipt> {
+  const contract = getContract(signer);
+  return sendAndWait(contract.getFunction("approveActor")(actorAddress));
+}
+
+/**
+ * Rejects a pending actor registration, preventing them from acting on-chain.
+ * Admin-only — will revert if signer is not the contract admin.
+ * Calls: rejectActor(address actorAddress)
+ */
+export async function rejectActor(
+  signer: Signer,
+  actorAddress: string
+): Promise<ContractTransactionReceipt> {
+  const contract = getContract(signer);
+  return sendAndWait(contract.getFunction("rejectActor")(actorAddress));
 }
 
 /**
