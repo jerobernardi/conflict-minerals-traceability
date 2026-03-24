@@ -29,6 +29,9 @@ contract IndustrialTraceability {
     /// @notice State of a material transfer between actors.
     enum TransferStatus { Pending, Accepted, Rejected }
 
+    /// @notice Approval lifecycle of an actor registration request.
+    enum ActorStatus { Pending, Approved, Rejected, Canceled }
+
     // =========================================================================
     // Structs
     // =========================================================================
@@ -83,6 +86,7 @@ contract IndustrialTraceability {
         string location;
         bool isActive;
         bool isCertifiedIssuer; // True if authorized by admin to issue certificates on-chain
+        ActorStatus status;     // Registration lifecycle state
     }
 
     /// @notice A custody transfer request between two actors for a material.
@@ -151,6 +155,9 @@ contract IndustrialTraceability {
     /// @notice The caller is not the originator of the transfer.
     error NotTransferSender(address caller, uint256 transferId);
 
+    /// @notice The actor's status does not permit the requested operation.
+    error InvalidActorStatus(address actorAddress);
+
     /// @notice A zero address was provided where a real address is required.
     error ZeroAddress();
 
@@ -175,6 +182,8 @@ contract IndustrialTraceability {
     event CertificateIssued(uint256 indexed certificateId, uint256 indexed materialId, CertificateType certType, address issuer);
     event CertificateRevoked(uint256 indexed certificateId, string reason);
     event ActorRegistered(address indexed actorAddress, string name, ActorRole role);
+    event ActorApproved(address indexed actorAddress);
+    event ActorRejected(address indexed actorAddress);
     event ActorDeactivated(address indexed actorAddress);
     event TransferRequested(uint256 indexed transferId, address indexed from, address indexed to, uint256 materialId);
     event TransferAccepted(uint256 indexed transferId);
@@ -215,6 +224,9 @@ contract IndustrialTraceability {
     }
 
     /// @dev Reverts if the caller is not a registered, active actor.
+    ///      isActive is set to true exclusively by approveActor(), so checking isActive
+    ///      is semantically equivalent to checking status == ActorStatus.Approved.
+    ///      We keep isActive as the runtime gate for gas efficiency and clarity.
     modifier onlyActiveActor() {
         if (_actors[msg.sender].actorAddress == address(0)) revert ActorNotFound(msg.sender);
         if (!_actors[msg.sender].isActive) revert ActorNotActive(msg.sender);
@@ -252,8 +264,8 @@ contract IndustrialTraceability {
     // =========================================================================
 
     /// @notice Register the caller as a supply chain actor.
-    ///         Each address may only register once. Registration is self-service;
-    ///         the admin may deactivate actors but does not approve registration.
+    ///         Each address may only register once. The registration is placed in Pending
+    ///         state and the actor cannot perform operations until the admin calls approveActor().
     /// @param _name     Human-readable name of the actor or organization.
     /// @param _role     ActorRole enum value (must not be None).
     /// @param _location Textual description of the actor's location.
@@ -273,8 +285,9 @@ contract IndustrialTraceability {
             name: _name,
             role: _role,
             location: _location,
-            isActive: true,
-            isCertifiedIssuer: false
+            isActive: false,
+            isCertifiedIssuer: false,
+            status: ActorStatus.Pending
         });
 
         // Interactions — none
@@ -299,6 +312,38 @@ contract IndustrialTraceability {
         // existing events. Spec ambiguity noted — see report.
     }
 
+    /// @notice Approves a pending actor registration, granting them platform access.
+    ///         Only the admin may call this function.
+    /// @param _actorAddress The address of the actor to approve.
+    function approveActor(address _actorAddress) external onlyAdmin {
+        // Checks
+        if (_actors[_actorAddress].actorAddress == address(0)) revert ActorNotFound(_actorAddress);
+        if (_actors[_actorAddress].status != ActorStatus.Pending) revert InvalidActorStatus(_actorAddress);
+
+        // Effects
+        _actors[_actorAddress].isActive = true;
+        _actors[_actorAddress].status = ActorStatus.Approved;
+
+        // Interactions — none
+        emit ActorApproved(_actorAddress);
+    }
+
+    /// @notice Rejects a pending actor registration.
+    ///         Only the admin may call this function.
+    /// @param _actorAddress The address of the actor to reject.
+    function rejectActor(address _actorAddress) external onlyAdmin {
+        // Checks
+        if (_actors[_actorAddress].actorAddress == address(0)) revert ActorNotFound(_actorAddress);
+        if (_actors[_actorAddress].status != ActorStatus.Pending) revert InvalidActorStatus(_actorAddress);
+
+        // Effects
+        _actors[_actorAddress].isActive = false;
+        _actors[_actorAddress].status = ActorStatus.Rejected;
+
+        // Interactions — none
+        emit ActorRejected(_actorAddress);
+    }
+
     /// @notice Deactivate a registered actor, preventing them from performing further operations.
     ///         Only the admin may call this function.
     /// @param _actorAddress Address of the actor to deactivate.
@@ -309,6 +354,7 @@ contract IndustrialTraceability {
 
         // Effects
         _actors[_actorAddress].isActive = false;
+        _actors[_actorAddress].status = ActorStatus.Canceled;
 
         // Interactions — none
         emit ActorDeactivated(_actorAddress);

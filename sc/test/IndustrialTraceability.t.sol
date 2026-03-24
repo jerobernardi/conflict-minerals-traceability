@@ -18,8 +18,9 @@ contract IndustrialTraceabilityTest is Test {
     address public unauthorized = makeAddr("unauthorized");
 
     // =========================================================================
-    // setUp — deploys, registers all actors, certifies the certifier,
-    //         and creates baseline Material #1 (cobalt, extractor-owned).
+    // setUp — deploys, registers all actors, approves all actors,
+    //         certifies the certifier, and creates baseline Material #1
+    //         (cobalt, extractor-owned).
     // =========================================================================
 
     function setUp() public {
@@ -46,9 +47,18 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(auditor);
         traceability.registerActor("ITSCI Auditor", IndustrialTraceability.ActorRole.Auditor, "London, UK");
 
-        // Admin certifies the certifier as a certified issuer
-        vm.prank(admin);
+        // Admin approves all test actors (required since the approval flow was added)
+        vm.startPrank(admin);
+        traceability.approveActor(extractor);
+        traceability.approveActor(smelter);
+        traceability.approveActor(manufacturer);
+        traceability.approveActor(oem);
+        traceability.approveActor(certifier);
+        traceability.approveActor(auditor);
+
+        // Admin certifies the certifier as a certified issuer (must happen after approval)
         traceability.certifyIssuer(certifier);
+        vm.stopPrank();
 
         // Baseline Material #1: cobalt batch created by extractor
         vm.prank(extractor);
@@ -70,8 +80,12 @@ contract IndustrialTraceabilityTest is Test {
         assertEq(actor.name,         "New Smelter",         "name mismatch");
         assertEq(uint256(actor.role), uint256(IndustrialTraceability.ActorRole.Smelter), "role mismatch");
         assertEq(actor.location,     "Berlin, Germany",     "location mismatch");
-        assertTrue(actor.isActive,                          "isActive should be true");
+        // After the approval flow patch, a freshly registered actor is Pending / isActive = false
+        // until the admin calls approveActor().
+        assertFalse(actor.isActive,                         "isActive should be false before approval");
         assertFalse(actor.isCertifiedIssuer,                "isCertifiedIssuer should be false");
+        // ActorStatus.Pending = 0
+        assertEq(uint256(actor.status), 0,                  "status should be Pending (0)");
     }
 
     function test_RegisterActor_EmitsActorRegistered() public {
@@ -172,6 +186,212 @@ contract IndustrialTraceabilityTest is Test {
         );
         vm.prank(extractor);
         traceability.createMaterial("Cobalt", "Kolwezi Mine", 100, "kg");
+    }
+
+    // =========================================================================
+    // GROUP 1B — Actor Approval Flow
+    // =========================================================================
+    // ActorStatus enum mapping:
+    //   0 = Pending
+    //   1 = Approved
+    //   2 = Rejected
+    //   3 = Canceled
+
+    function test_RegisterActor_SetsStatusPending() public {
+        // Arrange: fresh address not used in setUp
+        address fresh = address(0x999);
+
+        // Act
+        vm.prank(fresh);
+        traceability.registerActor("Fresh Extractor", IndustrialTraceability.ActorRole.Extractor, "Test Mine");
+
+        // Assert
+        IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
+        assertEq(uint256(actor.status), 0, "status should be Pending (0)");
+        assertFalse(actor.isActive,        "isActive should be false before approval");
+    }
+
+    function test_RegisterActor_IsNotActiveUntilApproved() public {
+        // Arrange: fresh address registers but is NOT approved
+        address fresh = address(0x998);
+        vm.prank(fresh);
+        traceability.registerActor("Pending Extractor", IndustrialTraceability.ActorRole.Extractor, "Somewhere");
+
+        // Act + Assert: attempting to create a material reverts with ActorNotActive
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.ActorNotActive.selector,
+                fresh
+            )
+        );
+        vm.prank(fresh);
+        traceability.createMaterial("Cobalt", "Mine", 100, "kg");
+    }
+
+    function test_ApproveActor_SetsStatusApproved() public {
+        // Arrange: fresh address registers as Extractor
+        address fresh = address(0x997);
+        vm.prank(fresh);
+        traceability.registerActor("Approve Target", IndustrialTraceability.ActorRole.Extractor, "Mine Location");
+
+        // Act: admin approves
+        vm.prank(admin);
+        traceability.approveActor(fresh);
+
+        // Assert: status = Approved (1), isActive = true
+        IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
+        assertEq(uint256(actor.status), 1, "status should be Approved (1)");
+        assertTrue(actor.isActive,         "isActive should be true after approval");
+    }
+
+    function test_ApproveActor_EmitsActorApproved() public {
+        // Arrange
+        address fresh = address(0x996);
+        vm.prank(fresh);
+        traceability.registerActor("Emit Approve Target", IndustrialTraceability.ActorRole.Smelter, "Plant");
+
+        // Act + Assert
+        vm.expectEmit(true, false, false, false);
+        emit IndustrialTraceability.ActorApproved(fresh);
+        vm.prank(admin);
+        traceability.approveActor(fresh);
+    }
+
+    function test_RevertWhen_ApproveActor_NonAdmin() public {
+        // Arrange: fresh address registers
+        address fresh = address(0x995);
+        vm.prank(fresh);
+        traceability.registerActor("Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+
+        // Act + Assert: non-admin tries to approve
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.NotAuthorized.selector,
+                unauthorized
+            )
+        );
+        vm.prank(unauthorized);
+        traceability.approveActor(fresh);
+    }
+
+    function test_RevertWhen_ApproveActor_AlreadyApproved() public {
+        // Arrange: fresh address registers and is approved once
+        address fresh = address(0x994);
+        vm.prank(fresh);
+        traceability.registerActor("Double Approve Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+        vm.prank(admin);
+        traceability.approveActor(fresh);
+
+        // Act + Assert: second approveActor call reverts with InvalidActorStatus
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.InvalidActorStatus.selector,
+                fresh
+            )
+        );
+        vm.prank(admin);
+        traceability.approveActor(fresh);
+    }
+
+    function test_RejectActor_SetsStatusRejected() public {
+        // Arrange: fresh address registers
+        address fresh = address(0x993);
+        vm.prank(fresh);
+        traceability.registerActor("Reject Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+
+        // Act: admin rejects
+        vm.prank(admin);
+        traceability.rejectActor(fresh);
+
+        // Assert: status = Rejected (2), isActive = false
+        IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
+        assertEq(uint256(actor.status), 2, "status should be Rejected (2)");
+        assertFalse(actor.isActive,        "isActive should be false after rejection");
+    }
+
+    function test_RejectActor_EmitsActorRejected() public {
+        // Arrange
+        address fresh = address(0x992);
+        vm.prank(fresh);
+        traceability.registerActor("Emit Reject Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+
+        // Act + Assert
+        vm.expectEmit(true, false, false, false);
+        emit IndustrialTraceability.ActorRejected(fresh);
+        vm.prank(admin);
+        traceability.rejectActor(fresh);
+    }
+
+    function test_RevertWhen_RejectActor_NonAdmin() public {
+        // Arrange
+        address fresh = address(0x991);
+        vm.prank(fresh);
+        traceability.registerActor("Non-admin Reject Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+
+        // Act + Assert: non-admin tries to reject
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.NotAuthorized.selector,
+                unauthorized
+            )
+        );
+        vm.prank(unauthorized);
+        traceability.rejectActor(fresh);
+    }
+
+    function test_RevertWhen_RejectActor_AlreadyRejected() public {
+        // Arrange: fresh address registers and is rejected once
+        address fresh = address(0x990);
+        vm.prank(fresh);
+        traceability.registerActor("Double Reject Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+        vm.prank(admin);
+        traceability.rejectActor(fresh);
+
+        // Act + Assert: second rejectActor call reverts with InvalidActorStatus
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IndustrialTraceability.InvalidActorStatus.selector,
+                fresh
+            )
+        );
+        vm.prank(admin);
+        traceability.rejectActor(fresh);
+    }
+
+    function test_DeactivateActor_SetsStatusCanceled() public {
+        // Arrange: fresh address registers and is approved so isActive = true
+        address fresh = address(0x989);
+        vm.prank(fresh);
+        traceability.registerActor("Deactivate Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
+        vm.prank(admin);
+        traceability.approveActor(fresh);
+
+        // Act: admin deactivates
+        vm.prank(admin);
+        traceability.deactivateActor(fresh);
+
+        // Assert: status = Canceled (3), isActive = false
+        IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
+        assertEq(uint256(actor.status), 3, "status should be Canceled (3)");
+        assertFalse(actor.isActive,        "isActive should be false after deactivation");
+    }
+
+    function test_ApprovedActorCanCreateMaterial() public {
+        // Arrange: fresh address registers as Extractor and is approved
+        address fresh = address(0x988);
+        vm.prank(fresh);
+        traceability.registerActor("Approved Extractor", IndustrialTraceability.ActorRole.Extractor, "New Mine");
+        vm.prank(admin);
+        traceability.approveActor(fresh);
+
+        // Act: approved actor creates a material — must not revert
+        vm.prank(fresh);
+        uint256 materialId = traceability.createMaterial("Gold", "New Mine", 100, "kg");
+
+        // Assert: material was created and stored correctly
+        IndustrialTraceability.Material memory mat = traceability.getMaterial(materialId);
+        assertEq(mat.creator, fresh,   "creator should be the approved actor");
+        assertEq(mat.quantity, 100,    "quantity should be 100");
     }
 
     // =========================================================================
