@@ -692,8 +692,11 @@ export interface IMongoTransfer
 // =============================================================================
 
 import type { ApiResponse } from "./api/responses";
+import type { DashboardStatsResponse } from "./api/dashboard";
 export * from "./api/responses";
 export * from "./api/sync";
+export * from "./api/dashboard";
+export * from "./api/materials";
 
 export type MaterialsApiResponse = ApiResponse<IMongoMaterial[]>;
 export type MaterialByIdApiResponse = ApiResponse<IMongoMaterial>;
@@ -707,6 +710,7 @@ export type UploadApiResponse = ApiResponse<{
   cid: string;
   documentHash: string;
 }>;
+export type DashboardStatsApiResponse = ApiResponse<DashboardStatsResponse>;
 
 // =============================================================================
 // SECTION 8 — Context and hook types
@@ -714,6 +718,7 @@ export type UploadApiResponse = ApiResponse<{
 
 export * from "./context/web3";
 export * from "./hooks/actorRole";
+export * from "./hooks/materials";
 
 // =============================================================================
 // SECTION 9 — Component prop types
@@ -722,6 +727,8 @@ export * from "./hooks/actorRole";
 export * from "./components/layout";
 export * from "./components/registration";
 export * from "./components/admin";
+export * from "./components/dashboard";
+export * from "./components/materials";
 
 // =============================================================================
 // SECTION 10 — UI-only enums (not derived from contract ABI)

@@ -14,9 +14,9 @@
 |---|---|---|---|
 | Smart contract | | | 3 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2; reopened Session 14 for approval flow: approveActor, rejectActor, ActorStatus enum, 12 new tests) |
 | Tests | | | 1 |
-| Frontend | | | 10 so far (Steps 0–8 complete) |
+| Frontend | | | 12 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page complete) |
 | MCP | | | |
-| Documentation | | | |
+| Documentation | | | 2 (Session 1 bootstrap; Session 17 agent context file extraction) |
 
 ---
 
@@ -282,6 +282,45 @@ Frontend updates (web/):
 - [ask Jeronimo to fill in]
 **Architectural decisions made this session:**
 - First step with real contract writes. Pattern for all future write operations: (1) check signer exists before attempting write; (2) set loading state before contract call; (3) wrap in try/catch/finally — always reset loading in finally; (4) parse ethers error messages for user-friendly toasts; (5) distinguish known contract errors (ActorAlreadyRegistered) from unknown errors; (6) call success callback only after confirmed receipt.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+### Session 16 — 2026-03-24 — Role-Aware Dashboard (Phase 4 Step 9)
+**Module:** web
+**What was built:** Role-aware dashboard page at `web/src/app/dashboard/page.tsx` that renders different content based on the connected actor's role. GET `/api/dashboard/stats` endpoint at `web/src/app/api/dashboard/stats/route.ts` that aggregates material counts, pending transfers, and certificates issued from MongoDB. Three dashboard components with co-located Vitest tests: `StatsCard` (displays a single stat metric), `ActivityFeed` (shows recent activity), and `QuickActions` (role-based quick action buttons). Type definitions following the mirrored scaffolding rule: `web/src/types/api/dashboard.ts` and `web/src/types/components/dashboard.ts`, with `web/src/types/index.ts` updated with re-exports. Build and lint passed cleanly.
+**AI first attempt quality:** ✅ Correct on first attempt — build and lint passed, tests co-located with components as required.
+**Errors observed:**
+- None recorded
+**Architectural decisions made this session:**
+- None — existing patterns applied (mirrored type scaffolding, RoleGuard, MongoDB aggregation via /api/ routes, co-located Vitest tests).
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+---
+
+### Session 17 — 2026-03-24 — Agent Context File Extraction
+**Module:** docs
+**What was built:** Three dense reference files extracted and condensed from CLAUDE.md: `AGENT-FRONTEND.md` (~900 tokens) covering the frontend stack, all 7 Resolved Decisions, verified import paths, type scaffolding rules, env vars, and out-of-scope items; `AGENT-SOLIDITY.md` (~1,050 tokens) covering Solidity stack, full contract spec (enums/structs/events/functions), agent rules, Solidity conventions, Anvil test accounts, and MCP workflow; `AGENT-TESTS.md` (~1,000 tokens) covering the full function list with revert condition table, Forge and Vitest rules, and boilerplate patterns. Purpose: each agent loads only its ~1,000-token file instead of the full CLAUDE.md (~3,800 tokens), saving ~2,750 tokens per session from Phase 4 onward.
+**AI first attempt quality:** Correct on first attempt
+**Errors observed:**
+- None recorded
+**Architectural decisions made this session:**
+- None — no changes to CLAUDE.md; the agent files are read-only references derived from existing content
+**Approximate time:** 0.1 hours
+**AI time saving estimate:** The files themselves save ~2,750 tokens per agent invocation from this point forward. Future sessions with multiple agent invocations will compound the saving.
+
+---
+
+### Session 18 — 2026-03-25 — Materials Feature + Dashboard Page (Phase 4)
+**Module:** web
+**What was built:** Full materials feature across types, hook, API routes, components, pages, and unit tests. Type files created first per DECISION 6: `web/src/types/api/materials.ts` (list/detail response types), `web/src/types/hooks/materials.ts` (UseMaterialsResult interface), `web/src/types/components/materials.ts` (all component prop interfaces), with `web/src/types/index.ts` updated with new re-exports. Hook: `web/src/hooks/useMaterials.ts` — fetches `/api/materials?owner=...`, returns `{ materials, isLoading, error, refresh }`. API routes: `web/src/app/api/processes/route.ts` (GET by materialId) and `web/src/app/api/dashboard/route.ts` (dashboard stats endpoint). Six new components: `MaterialCard` (status-badged card with navigation), `MaterialList` (3-column grid with skeleton loader and empty state), `CreateMaterialForm` (Extractor-only raw mineral batch form using zod + react-hook-form), `CreateDerivedMaterialForm` (comma-separated parent IDs converted to BigInt[] for Smelter/Manufacturer/OEM roles), `ProcessTimeline` (pure Tailwind left-border timeline), and `TransferInitiationForm` (with ethers.isAddress validation and quantity bounds check). Pages: `web/src/app/materials/page.tsx` (4-state render guard, role-conditional create dialog, Refresh button) and `web/src/app/materials/[id]/page.tsx` (two-column layout with timeline and transfer form for owner only). Dashboard components added under `web/src/components/dashboard/`. 81/81 materials feature tests passing.
+**AI first attempt quality:** ⚠️ Needed 1 iteration — 4 tests failed on first pass due to jsdom suppressing submit events when native HTML `min`/`max` attribute constraints are violated; fixed by switching from `user.click(submitButton)` to `fireEvent.submit(form)` to bypass native constraint validation in the test environment.
+**Errors observed:**
+- jsdom native HTML constraint validation: `user.click(submitButton)` on a form with `min`/`max` attributes did not fire the submit event in jsdom when input values violated the constraints, causing 4 quantity-validation tests to never reach the zod schema. Resolved by using `fireEvent.submit(form)` directly, which bypasses native constraint validation and lets zod handle all validation logic as intended.
+**Architectural decisions made this session:**
+- `BigInt(0)` used instead of the `0n` literal syntax throughout form submission handlers — the TypeScript compilation target does not support the `n` suffix literal in all configurations; the `BigInt()` constructor call is always safe.
+- `DialogTrigger` uses the `render={<Button>}` prop pattern (Shadcn v4 base-ui style), matching the pattern already established in the admin page for consistency.
+- `ethers.isAddress()` used for transfer recipient validation in `TransferInitiationForm` — validates the address client-side before submitting the contract transaction.
 **Approximate time:** [ask Jeronimo to fill in]
 **AI time saving estimate:** [ask Jeronimo to fill in]
 
