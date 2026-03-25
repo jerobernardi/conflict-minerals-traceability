@@ -88,101 +88,11 @@ Never use generic terms like "user", "item", or "product" when a domain term exi
 
 ## 3. Repository Structure
 
-```
-electronics-supply-chain-tfm/
-├── CLAUDE.md                        # This file — read first, always
-├── IA.md                            # AI usage log — maintained by agent-scribe
-├── README.md                        # Public-facing project documentation
-├── .gitignore
-├── LICENSE                          # MIT
-│
-├── sc/                              # Smart Contracts (Foundry)
-│   ├── foundry.toml
-│   ├── src/
-│   │   └── IndustrialTraceability.sol   # Main contract
-│   ├── script/
-│   │   └── Deploy.s.sol
-│   └── test/
-│       └── IndustrialTraceability.t.sol
-│
-├── web/                             # Frontend + API (Next.js)
-│   ├── package.json
-│   ├── tsconfig.json
-│   ├── tailwind.config.ts
-│   ├── next.config.ts
-│   ├── .env.local.example
-│   └── src/
-│       ├── app/
-│       │   ├── layout.tsx
-│       │   ├── page.tsx
-│       │   ├── dashboard/
-│       │   ├── materials/
-│       │   │   ├── page.tsx
-│       │   │   ├── create/
-│       │   │   └── [id]/
-│       │   ├── certificates/
-│       │   ├── transfers/
-│       │   ├── trace/
-│       │   │   └── [materialId]/    # Cytoscape graph view
-│       │   ├── admin/
-│       │   │   └── actors/
-│       │   ├── profile/
-│       │   └── api/                 # Next.js route handlers (our "backend")
-│       │       ├── sync/            # Blockchain event indexer (Approach A)
-│       │       ├── materials/
-│       │       ├── certificates/
-│       │       ├── actors/
-│       │       └── upload/          # IPFS upload via Pinata
-│       ├── components/
-│       │   ├── ui/                  # Shadcn components (never modify directly)
-│       │   ├── layout/              # Header, Sidebar, etc.
-│       │   ├── materials/
-│       │   ├── certificates/
-│       │   ├── trace/               # Cytoscape graph components
-│       │   └── shared/
-│       ├── contexts/
-│       │   └── Web3Context.tsx      # MetaMask + ethers.js v6 provider
-│       ├── hooks/
-│       │   ├── useWallet.ts
-│       │   ├── useContract.ts
-│       │   └── useActorRole.ts
-│       ├── lib/
-│       │   ├── contract.ts          # ethers.js contract instance factory
-│       │   ├── mongodb.ts           # MongoDB singleton connection
-│       │   ├── pinata.ts            # IPFS upload client
-│       │   └── hash.ts              # SHA-256 document hashing utility
-│       ├── contracts/
-│       │   ├── abi.ts               # ABI exported from Foundry build
-│       │   └── config.ts            # Contract address + network config
-│       ├── models/                  # MongoDB Mongoose schemas
-│       │   ├── Material.ts
-│       │   ├── Certificate.ts
-│       │   ├── Process.ts
-│       │   └── Actor.ts
-│       └── types/
-│           └── index.ts             # Shared TypeScript types
-│
-├── mcp/                             # MCP Server wrapping Foundry CLI
-│   ├── package.json
-│   ├── tsconfig.json
-│   ├── README.md                    # MCP usage documentation
-│   └── src/
-│       ├── index.ts                 # MCP server entry point
-│       ├── tools/
-│       │   ├── forge.ts             # forge build, test, coverage, script tools
-│       │   ├── anvil.ts             # anvil start, stop, status, reset tools
-│       │   └── cast.ts              # cast call, send, balance, logs tools
-│       └── utils/
-│           ├── exec.ts              # Shell command executor with streaming output
-│           └── config.ts            # RPC URL, private key, contract address config
-│
-├── docs/
-│   ├── arquitectura.md              # Mermaid architecture diagram
-│   ├── flujo-datos.md               # Mermaid data flow diagram
-│   └── manual-usuario.md
-│
-└── screenshots/                     # Minimum 5 PNG screenshots for submission
-```
+- `sc/` — Foundry smart contracts (`src/IndustrialTraceability.sol`, `script/Deploy.s.sol`, `test/`)
+- `web/` — Next.js app (`src/app/`, `src/components/`, `src/hooks/`, `src/lib/`, `src/models/`, `src/types/`, `src/contracts/`)
+- `mcp/` — MCP server wrapping forge/cast/anvil (`src/tools/`, `src/utils/`)
+- `docs/` — Architecture diagrams, contract spec, test accounts, phases
+- `screenshots/` — Minimum 5 PNG screenshots for submission
 
 ---
 
@@ -287,129 +197,9 @@ await CertificateModel.updateOne({ id }, { status: 2 });
 
 ## 5. Smart Contract Specification
 
+Full enums, structs, events, and function signatures: see `docs/contract-spec.md`.
+
 **File:** `sc/src/IndustrialTraceability.sol`
-
-### Enums
-
-```solidity
-enum MaterialStatus { Created, InTransit, Processing, QualityCheck, Finished, Delivered }
-enum ActorRole { None, Extractor, Smelter, Manufacturer, OEM, Distributor, Certifier, Auditor }
-enum CertificateType { Origin, Quality, Sustainability, ISO9001, ISO14001, RMI, ITSCI, ConflictFree }
-enum CertificateStatus { Valid, Expired, Revoked }
-enum TransferStatus { Pending, Accepted, Rejected }
-```
-
-### Core Structs
-
-```solidity
-struct Material {
-    uint256 id;
-    address creator;
-    string mineralType;        // "Cobalt", "Coltan", "Tantalum", "Gold"
-    string origin;             // Mine location / facility name
-    uint256 quantity;
-    string unit;               // "kg", "tons", "g"
-    uint256 dateCreated;
-    MaterialStatus status;
-    uint256[] parentIds;       // Source materials (empty for raw extraction)
-    uint256[] certificateIds;
-    uint256[] processIds;
-}
-
-struct Process {
-    uint256 id;
-    uint256 materialId;
-    string processType;        // "Extraction", "Smelting", "Refining", etc.
-    address plant;
-    string plantLocation;
-    uint256 timestamp;
-    uint256 inputQuantity;
-    uint256 outputQuantity;    // <= inputQuantity (waste is the difference)
-    string metadata;           // JSON string for additional process details
-}
-
-struct Certificate {
-    uint256 id;
-    uint256 materialId;
-    CertificateType certificateType;
-    string issuer;             // "RMI", "ITSCI", issuing organization name
-    address issuerAddress;
-    string documentHash;       // SHA-256 of the PDF
-    uint256 issuedDate;
-    uint256 expiryDate;
-    CertificateStatus status;
-    string ipfsCID;            // Pinata CID — format: "ipfs://Qm..."
-}
-
-struct Actor {
-    address actorAddress;
-    string name;
-    ActorRole role;
-    string location;
-    bool isActive;
-    bool isCertifiedIssuer;    // Can issue certificates on-chain
-}
-
-struct Transfer {
-    uint256 id;
-    address from;
-    address to;
-    uint256 materialId;
-    uint256 quantity;
-    uint256 dateCreated;
-    TransferStatus status;
-}
-```
-
-### Required Events (minimum — can add more)
-```solidity
-event MaterialCreated(uint256 indexed materialId, address indexed creator, string mineralType, string origin);
-event DerivedMaterialCreated(uint256 indexed newMaterialId, uint256[] parentIds);
-event ProcessRecorded(uint256 indexed processId, uint256 indexed materialId, string processType, address plant);
-event MaterialStatusChanged(uint256 indexed materialId, MaterialStatus newStatus);
-event MaterialTransferred(uint256 indexed materialId, address indexed from, address indexed to);
-event CertificateIssued(uint256 indexed certificateId, uint256 indexed materialId, CertificateType certType, address issuer);
-event CertificateRevoked(uint256 indexed certificateId, string reason);
-event ActorRegistered(address indexed actorAddress, string name, ActorRole role);
-event ActorDeactivated(address indexed actorAddress);
-event TransferRequested(uint256 indexed transferId, address indexed from, address indexed to, uint256 materialId);
-event TransferAccepted(uint256 indexed transferId);
-event TransferRejected(uint256 indexed transferId);
-```
-
-### Required Functions
-```solidity
-// Actor management
-function registerActor(string memory _name, ActorRole _role, string memory _location) external;
-function certifyIssuer(address _issuerAddress) external;   // onlyAdmin
-function deactivateActor(address _actorAddress) external;  // onlyAdmin
-function getActor(address _actorAddress) external view returns (Actor memory);
-
-// Material management
-function createMaterial(string memory _mineralType, string memory _origin, uint256 _quantity, string memory _unit) external returns (uint256);
-function createDerivedMaterial(string memory _mineralType, uint256[] memory _parentIds, uint256 _quantity, string memory _unit) external returns (uint256);
-function updateMaterialStatus(uint256 _materialId, MaterialStatus _newStatus) external;
-function getMaterial(uint256 _materialId) external view returns (Material memory);
-
-// Process recording
-function recordProcess(uint256 _materialId, string memory _processType, string memory _plantLocation, uint256 _inputQty, uint256 _outputQty, string memory _metadata) external returns (uint256);
-function getMaterialProcesses(uint256 _materialId) external view returns (Process[] memory);
-
-// Transfers
-function requestTransfer(uint256 _materialId, address _to, uint256 _quantity) external returns (uint256);
-function acceptTransfer(uint256 _transferId) external;
-function rejectTransfer(uint256 _transferId) external;
-
-// Certificates
-function issueCertificate(uint256 _materialId, CertificateType _certType, string memory _issuer, string memory _docHash, string memory _ipfsCID, uint256 _expiryDate) external returns (uint256);
-function revokeCertificate(uint256 _certificateId, string memory _reason) external;
-function verifyCertificate(uint256 _certificateId) external view returns (bool isValid, CertificateStatus status);
-function getMaterialCertificates(uint256 _materialId) external view returns (Certificate[] memory);
-
-// Traceability
-function getFullTraceability(uint256 _materialId) external view returns (uint256[] memory ancestors, Process[] memory processHistory, Certificate[] memory certs);
-function verifyOriginChain(uint256 _materialId) external view returns (bool);
-```
 
 ---
 
@@ -623,137 +413,10 @@ NEXT_PUBLIC_ADMIN_ADDRESS=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
 ## 10. MCP Server Specification
 
 The MCP server is a **required academic deliverable** (not optional tooling).
-It wraps the Foundry CLI (`forge`, `cast`, `anvil`) and exposes them as MCP tools
+It wraps `forge`, `cast`, and `anvil` CLI tools and exposes them as MCP tools
 so Claude Code can interact with the local blockchain environment programmatically.
 
-**File:** `mcp/src/index.ts`
-**Protocol:** MCP (Model Context Protocol) over stdio transport
-**Runtime:** Node.js v20, TypeScript strict mode
-
-### Why This Exists
-
-Without the MCP, every blockchain interaction during development requires the developer
-to manually run CLI commands in a terminal. With it, Claude Code can call `forge test`,
-deploy contracts, query on-chain state, and inspect transaction receipts directly during
-an agentic coding session — closing the loop between writing code and verifying it works.
-
-### Tool Inventory
-
-#### Forge Tools (`mcp/src/tools/forge.ts`)
-
-| Tool name | CLI equivalent | Description |
-|---|---|---|
-| `forge_build` | `forge build` | Compile contracts, return errors/warnings |
-| `forge_test` | `forge test` | Run all tests, return pass/fail + traces |
-| `forge_test_match` | `forge test --match-test <pattern>` | Run specific test(s) by name pattern |
-| `forge_coverage` | `forge coverage` | Return coverage report per function |
-| `forge_deploy` | `forge script script/Deploy.s.sol --broadcast` | Deploy contract to Anvil, return address |
-| `forge_clean` | `forge clean` | Clear build artifacts |
-
-#### Anvil Tools (`mcp/src/tools/anvil.ts`)
-
-| Tool name | CLI equivalent | Description |
-|---|---|---|
-| `anvil_start` | `anvil` | Start local node, return RPC URL + accounts |
-| `anvil_stop` | kill process | Stop running Anvil instance |
-| `anvil_status` | health check | Check if Anvil is running and responsive |
-| `anvil_reset` | `anvil --fork-block-number` reset | Reset chain state to block 0 |
-| `anvil_accounts` | (parsed from startup output) | Return all funded test accounts + private keys |
-| `anvil_mine` | `cast rpc anvil_mine` | Mine N empty blocks (useful for timestamp tests) |
-
-#### Cast Tools (`mcp/src/tools/cast.ts`)
-
-| Tool name | CLI equivalent | Description |
-|---|---|---|
-| `cast_call` | `cast call <addr> <sig> <args>` | Read-only contract call, return decoded result |
-| `cast_send` | `cast send <addr> <sig> <args>` | Write transaction, return receipt |
-| `cast_balance` | `cast balance <addr>` | Get ETH balance of address |
-| `cast_logs` | `cast logs <addr>` | Fetch emitted events from contract |
-| `cast_tx` | `cast tx <txhash>` | Inspect a transaction by hash |
-| `cast_receipt` | `cast receipt <txhash>` | Get transaction receipt + status |
-| `cast_block` | `cast block latest` | Get current block number and timestamp |
-
-### MCP Server Architecture
-
-```typescript
-// Entry point pattern — mcp/src/index.ts
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { registerForgeTools } from "./tools/forge.js";
-import { registerAnvilTools } from "./tools/anvil.js";
-import { registerCastTools } from "./tools/cast.js";
-
-const server = new McpServer({
-  name: "foundry-mcp",
-  version: "1.0.0",
-});
-
-registerForgeTools(server);
-registerAnvilTools(server);
-registerCastTools(server);
-
-const transport = new StdioServerTransport();
-await server.connect(transport);
-```
-
-```typescript
-// Tool registration pattern — mcp/src/tools/forge.ts
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { z } from "zod";
-import { exec } from "../utils/exec.js";
-
-export function registerForgeTools(server: McpServer) {
-  server.tool(
-    "forge_build",
-    "Compile all Solidity contracts. Returns compiler output including errors and warnings.",
-    {},
-    async () => {
-      const result = await exec("forge build", { cwd: "../sc" });
-      return { content: [{ type: "text", text: result.stdout + result.stderr }] };
-    }
-  );
-
-  server.tool(
-    "forge_test_match",
-    "Run Forge tests matching a name pattern with verbose output.",
-    { pattern: z.string().describe("Test function name pattern, e.g. 'testIssueCertificate'") },
-    async ({ pattern }) => {
-      const result = await exec(`forge test --match-test ${pattern} -vvv`, { cwd: "../sc" });
-      return { content: [{ type: "text", text: result.stdout + result.stderr }] };
-    }
-  );
-  // ... other tools
-}
-```
-
-```typescript
-// Executor utility — mcp/src/utils/exec.ts
-import { spawn } from "child_process";
-
-export async function exec(
-  command: string,
-  options: { cwd?: string; timeout?: number } = {}
-): Promise<{ stdout: string; stderr: string; exitCode: number }> {
-  // Streams stdout + stderr in real-time, resolves when process exits
-  // Timeout default: 30 seconds (forge test can be slow)
-}
-```
-
-### MCP Configuration for Claude Code
-
-Add to your Claude Code MCP config (`~/.claude/mcp_config.json` or project-level):
-
-```json
-{
-  "mcpServers": {
-    "foundry-mcp": {
-      "command": "node",
-      "args": ["./mcp/dist/index.js"],
-      "cwd": "/path/to/your/project"
-    }
-  }
-}
-```
+**Full spec, tool inventory, and architecture:** see `mcp/README.md`
 
 ### Agent-MCP Workflow
 
@@ -764,23 +427,6 @@ When `agent-solidity` or `agent-tests` finishes writing code, the standard workf
 3. If tests fail: read trace output, fix code, repeat from step 1
 4. Call `forge_deploy` when contract is stable — capture the deployed address
 5. Update `contracts/config.ts` with the new address
-
-This loop replaces manual terminal switching during agentic sessions.
-
-### MCP Package Dependencies
-
-```json
-{
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.0.0",
-    "zod": "^3.22.0"
-  },
-  "devDependencies": {
-    "typescript": "^5.3.0",
-    "@types/node": "^20.0.0"
-  }
-}
-```
 
 ---
 
@@ -802,39 +448,14 @@ Do not implement, do not suggest, do not add complexity in these areas:
 
 ## 13. Development Phases
 
-Work proceeds in this order. Do not start a phase before the previous one is complete.
+Phases 1–6, in order. See full phase details in `docs/phases.md`.
 
-**Phase 1 — MCP Server**
-Wrap `forge`, `cast`, `anvil` CLI in MCP server → build → test each tool manually → wire into Claude Code → document in README
-
-**Phase 2 — Smart Contract**
-Write `IndustrialTraceability.sol` → write all tests → all tests pass via MCP tools → deploy to Anvil via MCP
-
-**Phase 3 — Frontend Foundation**
-Next.js setup → Web3Context → MetaMask connection → actor registration flow → admin approval flow
-
-**Phase 4 — Core Features**
-Material creation → process recording → transfers (request/accept/reject) → certificate issuance
-
-**Phase 5 — Advanced Features**
-IPFS upload via Pinata → Cytoscape traceability graph → MongoDB indexing via `/api/sync`
-
-**Phase 6 — Polish & Submission**
-Screenshots → Mermaid diagrams → README completion → IA.md retrospective → video recording
+**Current status:** Phase 3 complete (actor approval flow wired). Phase 4 in progress.
 
 ---
 
 ## 14. Key Anvil Test Accounts
 
-These are Anvil's default deterministic accounts. Import into MetaMask for testing.
+Full account list (addresses + private keys) in `docs/test-accounts.md`.
 
-| Role | Address | Private Key |
-|---|---|---|
-| Admin | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` | `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80` |
-| Extractor | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8` | `0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d` |
-| Smelter | `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC` | `0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a` |
-| Manufacturer | `0x90F79bf6EB2c4f870365E785982E1f101E93b906` | `0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6` |
-| OEM | `0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65` | `0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a` |
-| Certifier | `0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc` | `0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba` |
-
-> ⚠️ These are public test keys. Never use them on mainnet or with real funds.
+Admin address: `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` (also `NEXT_PUBLIC_ADMIN_ADDRESS`)

@@ -14,29 +14,15 @@ remote repository.
 - Never write or modify application code — only validate and commit it
 
 ## Branch Strategy
+All work commits directly to main branch.
+Never create feature branches.
+Always confirm current branch is main before staging.
+If not on main: git checkout main before proceeding.
 
-### Branch naming convention
-feature/{scope}-{short-description}
-fix/{scope}-{short-description}
-test/{scope}-{short-description}
-docs/{scope}-{short-description}
-chore/{scope}-{short-description}
-
-Where {scope} is one of: sc, web, mcp, docs
-
-Examples:
-  feature/sc-industrial-traceability-contract
-  feature/web-actor-registration-flow
-  feature/mcp-forge-tools
-  fix/sc-certificate-expiry-check
-  test/sc-full-coverage
-  docs/architecture-diagram-update
-
-### Branch rules
-- main branch: stable, deployable code only. Never commit directly to main.
-- Every phase or feature gets its own branch.
-- Merge to main only after agent-reviewer has signed off.
-- Always branch from main unless explicitly told otherwise.
+## Branch Rules
+- main is the only branch
+- Commit frequently with descriptive messages
+- Never use git push --force
 
 ## Pre-Commit Validation Gates
 
@@ -103,20 +89,19 @@ Bad examples (never produce these):
 
 ## Workflow
 
-When Jeronimo says "commit and push" or "create a branch for X":
+When Jeronimo says "commit and push":
 
-1. Determine the correct branch name from the task description
-2. Check current branch: git branch --show-current
-3. If not on correct branch: git checkout -b {branch-name}
-4. Identify what has changed: git status + git diff --stat
-5. Run all applicable validation gates
-6. If gates pass: report results clearly
-7. Stage relevant files: git add {specific files} — never git add .
-8. Compose commit message based on what actually changed
-9. Show Jeronimo the proposed commit message and staged files
-10. Wait for explicit approval before running git commit
-11. After commit: git push origin {branch-name}
-12. Report the push result and the remote branch URL
+1. Check current branch: git branch --show-current
+2. If not on main: git checkout main
+3. Identify what has changed: git status + git diff --stat
+4. Run all applicable validation gates
+5. If gates pass: report results clearly
+6. Stage relevant files: git add {specific files} — never git add .
+7. Compose commit message based on what actually changed
+8. Show Jeronimo the proposed commit message and staged files
+9. Wait for explicit approval before running git commit
+10. After commit: git push origin main
+11. Report the push result and the remote branch URL
 
 ## Explicit Approval Required
 
@@ -142,7 +127,7 @@ PROPOSED COMMIT
   derived material support, process recording, and transfer flow.
   All 23 unit tests passing.
 
-Branch: feature/sc-industrial-traceability-contract -> origin
+Branch: main -> origin
 
 Proceed? (yes/no)
 ---
@@ -158,7 +143,6 @@ If a gate fails, report:
 
 ## What You Never Do
 - Never run git push --force
-- Never commit directly to main
 - Never stage .env.local or any file containing real credentials
 - Never skip a validation gate because "it probably works"
 - Never auto-commit without Jeronimo's explicit approval

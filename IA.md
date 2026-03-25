@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 3 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2; reopened Session 14 for approval flow: approveActor, rejectActor, ActorStatus enum, 12 new tests) |
 | Tests | | | 1 |
-| Frontend | | | 9 so far (Steps 0–7 + approval wiring (Session 14)) |
+| Frontend | | | 10 so far (Steps 0–8 complete) |
 | MCP | | | |
 | Documentation | | | |
 
@@ -259,6 +259,20 @@ Frontend updates (web/):
 
 ---
 
+### Session 15 — 2026-03-24 — Admin Panel (Phase 3 Step 8)
+**Module:** web
+**What was built:** Type file `web/src/types/components/admin.ts` defining ActorTableRowProps, ActorTableProps, and AdminStatsProps interfaces. Pages: `web/src/app/admin/page.tsx` — redirect to /admin/actors; `web/src/app/admin/actors/page.tsx` — full actor management page with approve/reject/deactivate contract writes, sync trigger, optimistic re-fetch after each write, confirmation dialog for deactivate, and per-row processingAddress loading state. Components: `web/src/components/admin/ActorTable.tsx` — full actor table with status badges, role-conditional action buttons, processing state, empty state, and loading skeleton rows; `web/src/components/admin/AdminStats.tsx` — four stat cards showing total/pending/approved/rejected actor counts.
+**AI model:** opusplan
+**AI first attempt quality:** [ask Jeronimo to fill in]
+**Errors observed:**
+- [ask Jeronimo to fill in]
+**Architectural decisions made this session:**
+- Admin write pattern: always trigger /api/sync then re-fetch after any contract write that changes indexed data. Without sync the MongoDB cache is stale and the UI shows old state. Pattern: await contractWrite() → await fetch(/api/sync) → await fetchActors(). processingAddress prevents double-submission and gives row-level loading feedback.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+---
+
 ### Session 13 — 2026-03-23 — Landing Page and Actor Registration (Phase 3 Step 7)
 **Module:** web
 **What was built:** Type files: `web/src/types/components/registration.ts` defining form value and component prop interfaces; `web/src/types/enums/userStatus.ts` defining the UserStatus const enum. Landing page: `web/src/app/page.tsx` implementing six distinct states — not connected, not registered, pending, rejected, approved (redirect to dashboard), and loading. Components: `web/src/components/actors/ActorRegistrationForm.tsx` with react-hook-form + zod validation, `registerActor` contract write, sonner toasts, loading states, and ethers error parsing; `web/src/components/actors/PendingApprovalState.tsx` with pending review UI and a manual refresh trigger; `web/src/components/actors/RejectedState.tsx` with rejection UI and a re-registration option.
@@ -302,6 +316,8 @@ Frontend updates (web/):
 **Phase 3 Step 7 (Session 13 — Landing page + actor registration):** First step with real contract writes. Pattern for all future write operations: (1) check signer exists before attempting write; (2) set loading state before contract call; (3) wrap in try/catch/finally — always reset loading in finally; (4) parse ethers error messages for user-friendly toasts; (5) distinguish known contract errors (ActorAlreadyRegistered) from unknown errors; (6) call success callback only after confirmed receipt.
 
 **Phase 3 Step 6 (tests):** RTL role queries with regex can match unexpected elements — prefer exact string names when the component contains other text that partially matches the regex (e.g. `/trace/i` matched "MineralTrace" in addition to the intended "Trace" nav link). Radix/Base UI components expose `data-slot` attributes that are useful for targeting specific primitive elements (badge, trigger, etc.) when text content is ambiguous (e.g. `container.querySelector('[data-slot="badge"]')` to isolate a role badge from a nav link that shares the same label).
+
+**Phase 3 Step 8 (Session 15 — Admin panel):** Admin write pattern — always trigger /api/sync then re-fetch after any contract write that changes indexed data. Without sync the MongoDB cache is stale and the UI shows old state. Canonical sequence: `await contractWrite()` → `await fetch('/api/sync')` → `await fetchActors()`. processingAddress state prevents double-submission and provides row-level loading feedback without blocking the rest of the table.
 
 ### Patterns confirmed in Session 14
 
