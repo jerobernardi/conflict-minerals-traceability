@@ -721,6 +721,7 @@ export * from "./hooks/actorRole";
 
 export * from "./components/layout";
 export * from "./components/registration";
+export * from "./components/admin";
 
 // =============================================================================
 // SECTION 10 — UI-only enums (not derived from contract ABI)
