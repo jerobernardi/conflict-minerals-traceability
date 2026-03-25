@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 3 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2; reopened Session 14 for approval flow: approveActor, rejectActor, ActorStatus enum, 12 new tests) |
 | Tests | | | 1 |
-| Frontend | | | 12 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page complete) |
+| Frontend | | | 13 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page + certificate issuance complete) |
 | MCP | | | |
 | Documentation | | | 2 (Session 1 bootstrap; Session 17 agent context file extraction) |
 
@@ -324,6 +324,19 @@ Frontend updates (web/):
 **Approximate time:** [ask Jeronimo to fill in]
 **AI time saving estimate:** [ask Jeronimo to fill in]
 
+### Session 19 — 2026-03-25 — Certificate Issuance Frontend (Phase 4 Step 12)
+**Module:** web
+**What was built:** Browser-side SHA-256 hashing utility in `web/src/lib/hash.ts` using the Web Crypto API. Server-side IPFS upload in `web/src/lib/pinata.ts` using raw fetch instead of the Pinata SDK. Updated `web/src/app/api/upload/route.ts` to use the new lib (field renamed `document` to `file`). Updated `web/src/app/api/certificates/route.ts` with `?owner=` filter and POST upsert handler. Type file `web/src/types/components/certificates.ts` per DECISION 6. Three components: `IssueCertificateForm.tsx` (5-step form: hash file → upload to IPFS → sign on-chain → confirm → done), `CertificateCard.tsx` (type/status badge, Pinata gateway link, revoke button), `RevokeCertificateButton.tsx` (AlertDialog with reason text input, only rendered when wallet address matches the certificate issuer). Certificates list page at `web/src/app/certificates/page.tsx` fetching via `/api/certificates?owner=`. Added `NEXT_PUBLIC_PINATA_GATEWAY` to `web/.env.local.example`.
+**AI first attempt quality:** ⚠️ Needed 3 iterations — three separate component API mismatches required fixes
+**Errors observed:**
+- `asChild` prop on Button and AlertDialogTrigger: AI used the Radix-style `asChild` prop, but the project uses `@base-ui/react` which uses a `render` prop instead. Fixed by using `render={<Button />}` on AlertDialogTrigger and `buttonVariants` + `<a>` for link-styled buttons.
+- `PageHeader` icon prop: AI assumed `PageHeader` accepted an `icon` prop; the component interface only accepts `title`, `description`, and `action`. Fixed by reading the component's TypeScript interface before use — the icon was removed.
+- Select `onValueChange` type: AI called `setValue(name, v)` directly inside `onValueChange`, but `@base-ui/react/select` passes `unknown | null`, not `string`. Fixed by using `Controller` from react-hook-form, matching the pattern already established in `ActorRegistrationForm`.
+**Architectural decisions made this session:**
+- None — no changes to CLAUDE.md. The `render` prop pattern for AlertDialogTrigger and the `Controller` pattern for Select were already established in prior sessions.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
 ---
 
 ## Error Pattern Analysis
@@ -368,6 +381,12 @@ Always write the failing test first when adding a new branch to a state machine 
 
 **Contract status modeling:**
 `isActive: bool` is insufficient to represent four-state approval flows. Always model explicit status enums when the domain requires more than two states. The `ActorStatus` enum (`Pending/Approved/Rejected/Canceled`) replaces the implicit boolean-only approach.
+
+**Phase 4 Step 12 (Session 19 — Certificate issuance frontend):** Three component API mismatches in one session point to a single root cause: AI assumed Radix UI conventions without confirming the project uses `@base-ui/react`. Concrete patterns to lock in going forward:
+
+1. Always read the TypeScript interface of any shared component (`PageHeader`, `Button`, `AlertDialogTrigger`) before using it. The interface is the ground truth — do not assume props from docs or prior conventions.
+2. `@base-ui/react` uses `render={<Component />}` for composition, not `asChild`. This applies to every Shadcn primitive in this project.
+3. `@base-ui/react` Select passes `unknown | null` to `onValueChange`. Always wrap Select inputs in `Controller` from react-hook-form — direct `setValue` calls will fail TypeScript strict mode.
 
 ---
 

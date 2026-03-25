@@ -733,6 +733,7 @@ export * from "./components/admin";
 export * from "./components/dashboard";
 export * from "./components/materials";
 export * from "./components/transfers";
+export * from "./components/certificates";
 
 // =============================================================================
 // SECTION 10 — UI-only enums (not derived from contract ABI)
