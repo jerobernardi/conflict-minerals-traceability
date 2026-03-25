@@ -711,6 +711,8 @@ export type UploadApiResponse = ApiResponse<{
   documentHash: string;
 }>;
 export type DashboardStatsApiResponse = ApiResponse<DashboardStatsResponse>;
+export type TransfersApiResponse = ApiResponse<IMongoTransfer[]>;
+export type TransferByIdApiResponse = ApiResponse<IMongoTransfer>;
 
 // =============================================================================
 // SECTION 8 — Context and hook types
@@ -719,6 +721,7 @@ export type DashboardStatsApiResponse = ApiResponse<DashboardStatsResponse>;
 export * from "./context/web3";
 export * from "./hooks/actorRole";
 export * from "./hooks/materials";
+export * from "./hooks/transfers";
 
 // =============================================================================
 // SECTION 9 — Component prop types
@@ -729,6 +732,7 @@ export * from "./components/registration";
 export * from "./components/admin";
 export * from "./components/dashboard";
 export * from "./components/materials";
+export * from "./components/transfers";
 
 // =============================================================================
 // SECTION 10 — UI-only enums (not derived from contract ABI)
