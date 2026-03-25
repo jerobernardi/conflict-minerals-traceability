@@ -8,11 +8,6 @@
  *  - vi.mock("@/models") replaces TransferModel with controlled spies.
  *  - NextRequest is constructed manually so request.nextUrl.searchParams works.
  *
- * NOTE: The route does not return 400 when address is missing — it falls
- * through and queries MongoDB with an empty filter, returning all transfers.
- * The test titled test_Returns400_WhenAddressParamIsMissing reflects the
- * task specification; the actual route behavior is tested as-is and any
- * discrepancy is documented as a bug report at the bottom of this file.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";

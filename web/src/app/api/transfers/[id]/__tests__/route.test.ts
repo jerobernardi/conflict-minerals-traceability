@@ -114,30 +114,17 @@ describe("GET /api/transfers/[id]", () => {
     expect(body.error).toContain("999");
   });
 
-  /**
-   * BUG REPORT: The route does NOT validate that the id param is numeric.
-   * A non-numeric id string is passed directly to findOne({ id: "not-a-number" }).
-   * When no document matches, the route returns 404 rather than 400.
-   *
-   * Expected fix: parse the id param as a number and return 400 if NaN.
-   * This test documents the actual (buggy) behavior.
-   */
-  it("test_Returns404_WhenNonNumericIdProvided_BugReport", async () => {
-    refs.transferFindOne.mockReturnValue({
-      lean: vi.fn().mockResolvedValue(null),
-    });
-
+  it("test_Returns400_WhenNonNumericIdProvided", async () => {
     const request = makeRequest("http://localhost:3000/api/transfers/not-a-number");
     const response = await getTransferById(request, {
       params: Promise.resolve({ id: "not-a-number" }),
     });
     const body = await response.json();
 
-    // Actual behavior: 404 (no validation of non-numeric id)
-    // Specified behavior per task: 400 with { error: 'Invalid id' }
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(400);
     expect(body.data).toBeNull();
-    expect(refs.transferFindOne).toHaveBeenCalledWith({ id: "not-a-number" });
+    expect(body.error).toBe("Invalid id");
+    expect(refs.transferFindOne).not.toHaveBeenCalled();
   });
 
   it("test_Returns500_WhenMongoDBThrows", async () => {
