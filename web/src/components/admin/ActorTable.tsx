@@ -5,8 +5,8 @@
  *
  * Displays all registered actors in a Shadcn Table.
  * Action buttons are conditional on actor status.
- * Confirmation dialog uses the existing Dialog component (no alert-dialog
- * primitive available — project uses @base-ui/react/dialog).
+ * Destructive confirmation uses AlertDialog — semantically correct for
+ * irreversible actions (replaces the previous Dialog-based approach).
  *
  * DECISION 7 NOTE: ActorStatus is a const enum. Runtime comparisons against
  * actor.status use numeric literals:
@@ -16,7 +16,7 @@
  *   3 = ActorStatus.Canceled
  */
 
-import { useState } from "react";
+import React from "react";
 import { Loader2 } from "lucide-react";
 import {
   Table,
@@ -30,13 +30,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { ActorRoleLabel } from "@/types";
 import type { ActorTableProps, IMongoActor } from "@/types";
 
@@ -121,44 +124,59 @@ function RoleBadge({ role }: { role: number }) {
 }
 
 // ---------------------------------------------------------------------------
-// Confirm deactivate dialog
+// Confirm deactivate alert dialog
 // ---------------------------------------------------------------------------
 
 interface ConfirmDeactivateDialogProps {
-  open: boolean;
   actorName: string;
   onConfirm: () => void;
-  onCancel: () => void;
+  triggerLabel?: string;
+  triggerClassName?: string;
 }
 
 function ConfirmDeactivateDialog({
-  open,
   actorName,
   onConfirm,
-  onCancel,
+  triggerLabel = "Deactivate",
+  triggerClassName,
 }: ConfirmDeactivateDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) onCancel(); }}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Deactivate Actor</DialogTitle>
-          <DialogDescription>
+    <AlertDialog>
+      <AlertDialogTrigger
+        render={
+          <Button
+            size="sm"
+            variant="outline"
+            className={
+              triggerClassName ??
+              "border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-900"
+            }
+          >
+            {triggerLabel}
+          </Button>
+        }
+      />
+      <AlertDialogContent className="max-w-sm">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Deactivate Actor</AlertDialogTitle>
+          <AlertDialogDescription>
             Are you sure you want to deactivate{" "}
             <span className="font-semibold text-foreground">{actorName}</span>?
             They will lose access to the platform. This action can only be
             reversed by re-registering.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={onConfirm}
+          >
             Deactivate
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -181,8 +199,6 @@ function ActionCell({
   onDeactivate,
   isProcessing,
 }: ActionCellProps) {
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
   if (isProcessing) {
     return (
       <div className="flex items-center gap-1">
@@ -219,27 +235,12 @@ function ActionCell({
   }
 
   if (status === 1) {
-    // Approved — show Deactivate with confirmation
+    // Approved — show Deactivate with AlertDialog confirmation
     return (
-      <>
-        <Button
-          size="sm"
-          variant="outline"
-          className="border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-900"
-          onClick={() => setConfirmOpen(true)}
-        >
-          Deactivate
-        </Button>
-        <ConfirmDeactivateDialog
-          open={confirmOpen}
-          actorName={actor.name}
-          onConfirm={() => {
-            setConfirmOpen(false);
-            void onDeactivate(actor.actorAddress);
-          }}
-          onCancel={() => setConfirmOpen(false)}
-        />
-      </>
+      <ConfirmDeactivateDialog
+        actorName={actor.name}
+        onConfirm={() => void onDeactivate(actor.actorAddress)}
+      />
     );
   }
 
