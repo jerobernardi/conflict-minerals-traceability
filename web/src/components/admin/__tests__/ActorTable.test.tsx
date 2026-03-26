@@ -272,9 +272,9 @@ describe("ActorTable", () => {
       expect(screen.getByText("Deactivate Actor")).toBeInTheDocument();
     });
 
-    // Click the confirm Deactivate button inside the dialog.
-    // Background is aria-hidden when dialog opens, so scope within the dialog role.
-    const dialog = screen.getByRole("dialog");
+    // Click the confirm Deactivate button inside the alertdialog.
+    // ActorTable uses AlertDialog which renders role="alertdialog" (not "dialog").
+    const dialog = screen.getByRole("alertdialog");
     const confirmButton = within(dialog).getByRole("button", { name: /deactivate/i });
     await user.click(confirmButton);
 

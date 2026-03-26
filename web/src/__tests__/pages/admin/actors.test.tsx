@@ -562,7 +562,8 @@ describe("AdminActorsPage", () => {
 
       await waitFor(() => {
         expect(screen.getByText("Deactivate Actor")).toBeInTheDocument();
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        // ActorTable uses AlertDialog which renders role="alertdialog"
+        expect(screen.getByRole("alertdialog")).toBeInTheDocument();
       });
 
       // deactivateActor must NOT have been called yet — we only opened the dialog
@@ -589,7 +590,8 @@ describe("AdminActorsPage", () => {
       await user.click(screen.getByRole("button", { name: /deactivate/i }));
 
       await waitFor(() => {
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        // ActorTable uses AlertDialog which renders role="alertdialog"
+        expect(screen.getByRole("alertdialog")).toBeInTheDocument();
       });
 
       // Confirm by clicking the destructive Deactivate button inside the dialog
@@ -621,7 +623,8 @@ describe("AdminActorsPage", () => {
       await user.click(screen.getByRole("button", { name: /deactivate/i }));
 
       await waitFor(() => {
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        // ActorTable uses AlertDialog which renders role="alertdialog"
+        expect(screen.getByRole("alertdialog")).toBeInTheDocument();
       });
 
       // Click Cancel
@@ -629,7 +632,7 @@ describe("AdminActorsPage", () => {
 
       // Dialog should close
       await waitFor(() => {
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       });
 
       // deactivateActor must never have been called
@@ -652,7 +655,8 @@ describe("AdminActorsPage", () => {
       await user.click(screen.getByRole("button", { name: /deactivate/i }));
 
       await waitFor(() => {
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
+        // ActorTable uses AlertDialog which renders role="alertdialog"
+        expect(screen.getByRole("alertdialog")).toBeInTheDocument();
       });
 
       const deactivateButtons = screen.getAllByRole("button", { name: /deactivate/i });

@@ -91,12 +91,14 @@ function makeContextValue(
 }
 
 function makeWrapper(signer: Web3ContextValue["signer"]) {
-  return ({ children }: { children: React.ReactNode }) =>
+  const Wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(
       Web3Context.Provider,
       { value: makeContextValue(signer) },
       children
     );
+  Wrapper.displayName = "TestWrapper";
+  return Wrapper;
 }
 
 /** Minimal fake signer — just needs to be a non-null object for the hook guard. */

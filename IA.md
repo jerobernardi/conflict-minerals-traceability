@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 3 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2; reopened Session 14 for approval flow: approveActor, rejectActor, ActorStatus enum, 12 new tests) |
 | Tests | | | 1 |
-| Frontend | | | 13 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page + certificate issuance complete) |
+| Frontend | | | 14 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page + certificate issuance complete; Step 13: traceability graph Cytoscape.js + dagre DAG visualization) |
 | MCP | | | |
 | Documentation | | | 2 (Session 1 bootstrap; Session 17 agent context file extraction) |
 
@@ -339,6 +339,22 @@ Frontend updates (web/):
 
 ---
 
+### Session 20 — 2026-03-25 — Traceability Graph (Phase 4 Step 13)
+**Module:** web
+**What was built:** Full traceability graph feature implemented in three frontend atoms and three test atoms. Data layer (Atom 13-F1): `TraceNode`, `TraceEdge`, `TraceGraph` interfaces added to `types/index.ts`; wire-format counterparts in `types/api/trace.ts` with bigint fields as string; `UseTraceabilityResult` in `types/hooks/traceability.ts`; `GET /api/trace/[materialId]/route.ts` using a server-side `JsonRpcProvider`, calling `getFullTraceability` plus concurrent `getMaterial` per ancestor, serialising all bigint fields to string; `useTraceability(materialId: bigint | null)` hook with `AbortController` cleanup. Transformer (Atom 13-F2): `lib/traceTransformer.ts` — zero React, zero DOM, no runtime Cytoscape import; exports `buildCyElements()` and `getCyStylesheet()` with 7 stylesheet rules (default node, 6 status-color variants, cert border, selected highlight, edge, selected edge); uses numeric literals for all enum values. Cytoscape component and page (Atom 13-F3): `components/trace/TraceGraph.tsx` — client-only, dagre layout (TB, nodeSep 60, rankSep 100), node tap handler, module-level `dagreRegistered` guard against hot-reload double-registration; `components/trace/TraceNodeDetail.tsx` — side panel with material info, process timeline, and certificate badges (green/red/gray by status); `app/trace/[materialId]/page.tsx` — 70/30 layout with loading/error/empty states. Test coverage: 17 API route tests (Atom 13-T1) covering shape validation, BigInt→string serialisation, 400 validation cases, deduplication; 15 transformer tests (Atom 13-T2) confirming counts, ID format, scoping rules, and absence of runtime Cytoscape import; 26 hook tests (Atom 13-T3) covering null materialId, loading lifecycle, BigInt deserialisation across all fields, non-2xx error envelope, network throws, materialId changes, data clearing on re-fetch. Total new tests: 58. Package installed: `@types/cytoscape-dagre@2.3.4`.
+**AI first attempt quality:** ⚠️ Needed 2 iterations — correct architecture on first attempt; two specific gotchas required fixes: (1) dagre layout name requires a type cast because plugin layout names are not in the closed `LayoutOptions` union; (2) const enum erasure at compile time required numeric literals throughout the transformer.
+**Errors observed:**
+- Dagre layout name type cast: `cytoscape-dagre` registers the layout name `"dagre"` at runtime but the `LayoutOptions` union in the `cytoscape` type definitions does not include it as a valid literal. Resolved by casting the layout config as `cytoscape.LayoutOptions` at the call site.
+- Const enum erasure: `CertificateStatus`, `MaterialStatus`, and `ActorRole` const enums are erased at compile time. Cross-module references inside `traceTransformer.ts` produced `undefined` at runtime. Resolved by replacing all const enum references with numeric literals and documenting the mapping in comments (consistent with DECISION 7).
+**Architectural decisions made this session:**
+- `import type { Stylesheet }` from cytoscape used in the transformer — type-only import ensures no runtime Cytoscape module is pulled into server-side or test contexts. This keeps the transformer a pure TypeScript function testable without a DOM.
+- `dagreRegistered` module-level boolean guards against Cytoscape hot-reload double-registration in the Next.js dev server. Without this guard, the dagre plugin throws on every fast-refresh cycle.
+- `MaterialNotFound` on the API route currently returns HTTP 500 (the contract reverts with a custom error). A comment documents this as a known gap — a future improvement would catch the revert, decode the custom error, and return 404 with a descriptive body.
+**Approximate time:** [ask Jeronimo to fill in]
+**AI time saving estimate:** [ask Jeronimo to fill in]
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
@@ -387,6 +403,11 @@ Always write the failing test first when adding a new branch to a state machine 
 1. Always read the TypeScript interface of any shared component (`PageHeader`, `Button`, `AlertDialogTrigger`) before using it. The interface is the ground truth — do not assume props from docs or prior conventions.
 2. `@base-ui/react` uses `render={<Component />}` for composition, not `asChild`. This applies to every Shadcn primitive in this project.
 3. `@base-ui/react` Select passes `unknown | null` to `onValueChange`. Always wrap Select inputs in `Controller` from react-hook-form — direct `setValue` calls will fail TypeScript strict mode.
+
+**Phase 4 Step 13 (Session 20 — Traceability graph):** Two gotchas are worth locking in for any future Cytoscape.js integration:
+
+1. Third-party Cytoscape layout plugins (dagre, cola, etc.) register themselves at runtime under a string name that the TypeScript closed union does not include. Always cast the layout config object with `as cytoscape.LayoutOptions` when using a plugin layout. Do not attempt to extend the union — the cast is narrower and more maintainable.
+2. Splitting graph visualization into a pure transformer module (`traceTransformer.ts`) with `import type` only, and a client-only React component, is the correct architecture for SSR/Next.js projects. The transformer can be unit-tested in Node.js (Vitest) without a DOM, and the component never runs on the server. This separation prevented an entire class of server-side rendering errors.
 
 ---
 

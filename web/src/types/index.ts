@@ -477,6 +477,68 @@ export interface IVerifyCertificateResult {
 }
 
 // =============================================================================
+// SECTION 4b — Traceability graph types
+// Used by the /api/trace/[materialId] route and useTraceability() hook.
+// TraceNode is a rendering-oriented projection of IMaterial.
+// TraceEdge is derived from IMaterial.parentIds (one edge per parent link).
+// TraceGraph is the complete payload for one material lineage.
+// =============================================================================
+
+/**
+ * A single node in the traceability DAG.
+ * Contains the subset of IMaterial fields needed for graph rendering and the
+ * side-panel detail view. quantity is number (not bigint) because Cytoscape
+ * data attributes must be JSON-serialisable without a custom replacer.
+ */
+export interface TraceNode {
+  /** uint256 on-chain material identifier */
+  materialId: bigint;
+  /** e.g. "Cobalt", "Coltan", "Tantalum", "Gold" */
+  mineralType: string;
+  /** mine location or facility name */
+  origin: string;
+  /**
+   * Quantity as a plain number for graph / display use.
+   * Precision loss vs. bigint is acceptable — display-only.
+   */
+  quantity: number;
+  /** e.g. "kg", "tons", "g" */
+  unit: string;
+  /** Drives node colour in the Cytoscape graph */
+  status: MaterialStatus;
+  /** Wallet address of the actor who created this material */
+  creator: string;
+}
+
+/**
+ * A directed edge in the traceability DAG.
+ * Represents one parent→child derivation link.
+ * Produced by iterating IMaterial.parentIds for each material in the graph.
+ */
+export interface TraceEdge {
+  /** ID of the source (parent) material */
+  parentId: bigint;
+  /** ID of the target (derived child) material */
+  childId: bigint;
+}
+
+/**
+ * Complete traceability graph for a single material lineage.
+ * Returned by GET /api/trace/[materialId] (after bigint deserialisation)
+ * and consumed by the useTraceability() hook.
+ */
+export interface TraceGraph {
+  /** One node per ancestor + the queried material itself */
+  nodes: TraceNode[];
+  /** One edge per parent→child derivation link across the full tree */
+  edges: TraceEdge[];
+  /** All process records across every node in the graph */
+  processes: IProcess[];
+  /** All certificate records across every node in the graph */
+  certificates: ICertificate[];
+}
+
+// =============================================================================
 // SECTION 5 — UI helper types
 // Not derived from ABI. Defined here for component use.
 // =============================================================================
@@ -697,6 +759,7 @@ export * from "./api/responses";
 export * from "./api/sync";
 export * from "./api/dashboard";
 export * from "./api/materials";
+export * from "./api/trace";
 
 export type MaterialsApiResponse = ApiResponse<IMongoMaterial[]>;
 export type MaterialByIdApiResponse = ApiResponse<IMongoMaterial>;
@@ -722,6 +785,7 @@ export * from "./context/web3";
 export * from "./hooks/actorRole";
 export * from "./hooks/materials";
 export * from "./hooks/transfers";
+export * from "./hooks/traceability";
 
 // =============================================================================
 // SECTION 9 — Component prop types
@@ -734,6 +798,7 @@ export * from "./components/dashboard";
 export * from "./components/materials";
 export * from "./components/transfers";
 export * from "./components/certificates";
+export * from "./components/trace";
 
 // =============================================================================
 // SECTION 10 — UI-only enums (not derived from contract ABI)

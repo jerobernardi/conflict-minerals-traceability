@@ -4,43 +4,39 @@
  * Unit tests for POST /api/upload — web/src/app/api/upload/route.ts
  *
  * Strategy:
- *  - vi.mock("@pinata/sdk") replaces the Pinata client so no real IPFS
- *    upload ever occurs.
+ *  - vi.mock("@/lib/pinata") replaces uploadToPinata so no real IPFS
+ *    upload ever occurs. The route.ts uses raw fetch via lib/pinata, not
+ *    the @pinata/sdk package.
  *  - crypto.subtle.digest is mocked via vi.stubGlobal so we can control the
  *    exact hash output without touching real file data.
  *  - Request bodies are constructed with real FormData so the route's
  *    `request.formData()` call works without a special Next.js environment.
  *  - File objects are constructed via the global File API (available in
  *    jsdom / Node 20).
+ *  - The route reads the form field as "file" (not "document") and delegates
+ *    IPFS upload to uploadToPinata from @/lib/pinata.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
 // ---------------------------------------------------------------------------
-// vi.hoisted — mutable ref for the pinFileToIPFS spy.
+// vi.hoisted — mutable ref for the uploadToPinata spy.
 // ---------------------------------------------------------------------------
 
 const refs = vi.hoisted(() => ({
-  pinFileToIPFS: vi.fn(),
+  uploadToPinata: vi.fn<(file: File, name: string) => Promise<string>>(),
 }));
 
 // ---------------------------------------------------------------------------
-// Mock @pinata/sdk
-// The route does: const pinata = new PinataClient(key, secret)
-// We need to make the constructor return an object with pinFileToIPFS.
+// Mock @/lib/pinata
+// The route does: import { uploadToPinata } from "@/lib/pinata"
+// We replace that export with a controllable spy.
 // ---------------------------------------------------------------------------
 
-vi.mock("@pinata/sdk", () => {
-  // Must be a regular function to support `new`.
-  // eslint-disable-next-line prefer-arrow-callback
-  const PinataClient = vi.fn(function MockPinata(
-    this: Record<string, unknown>
-  ) {
-    this.pinFileToIPFS = refs.pinFileToIPFS;
-  });
-  return { default: PinataClient };
-});
+vi.mock("@/lib/pinata", () => ({
+  uploadToPinata: refs.uploadToPinata,
+}));
 
 // ---------------------------------------------------------------------------
 // Import SUT after mocks.
@@ -62,11 +58,11 @@ function makeFile(content: string, type: string, name = "test.pdf"): File {
 
 /**
  * Builds a NextRequest with a multipart FormData body.
- * The `document` field holds the given file.
+ * The route reads the "file" field from the form (not "document").
  */
 function makeUploadRequest(file: File): NextRequest {
   const formData = new FormData();
-  formData.append("document", file);
+  formData.append("file", file);
   return new NextRequest("http://localhost:3000/api/upload", {
     method: "POST",
     body: formData,
@@ -84,11 +80,12 @@ function hexToUint8Array(hex: string): Uint8Array {
 
 // ---------------------------------------------------------------------------
 // Default setup: crypto.subtle.digest returns a fixed 32-byte hash,
-// Pinata returns a fixed CID.
+// uploadToPinata returns a fixed CID.
 // ---------------------------------------------------------------------------
 
 const FAKE_HASH_HEX = "a".repeat(64); // 32 bytes of 0xaa
 const FAKE_IPFS_HASH = "QmFakeHashABC123";
+const FAKE_IPFS_URI = "ipfs://" + FAKE_IPFS_HASH;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -101,8 +98,8 @@ beforeEach(() => {
     },
   });
 
-  // Default Pinata response.
-  refs.pinFileToIPFS.mockResolvedValue({ IpfsHash: FAKE_IPFS_HASH });
+  // Default uploadToPinata response — already prefixed with ipfs://
+  refs.uploadToPinata.mockResolvedValue(FAKE_IPFS_URI);
 });
 
 // =============================================================================
@@ -116,7 +113,7 @@ describe("POST /api/upload", () => {
 
   it("should return 400 when no file is provided in the form", async () => {
     const formData = new FormData();
-    // Intentionally omit the "document" field.
+    // Intentionally omit the "file" field.
     const request = new NextRequest("http://localhost:3000/api/upload", {
       method: "POST",
       body: formData,
@@ -127,7 +124,8 @@ describe("POST /api/upload", () => {
 
     expect(response.status).toBe(400);
     expect(body.data).toBeNull();
-    expect(body.error).toContain("document");
+    // The route error message references the field name "file"
+    expect(body.error).toContain("file");
   });
 
   // -------------------------------------------------------------------------
@@ -199,24 +197,24 @@ describe("POST /api/upload", () => {
   });
 
   // -------------------------------------------------------------------------
-  // Pinata upload
+  // Pinata upload via uploadToPinata
   // -------------------------------------------------------------------------
 
-  it("should call Pinata pinFileToIPFS and return the CID prefixed with ipfs://", async () => {
+  it("should call uploadToPinata and return the CID prefixed with ipfs://", async () => {
     const file = makeFile("%PDF-1.4 certificate", "application/pdf");
     const request = makeUploadRequest(file);
 
     const response = await POST(request);
     const body = await response.json();
 
-    expect(refs.pinFileToIPFS).toHaveBeenCalledTimes(1);
+    expect(refs.uploadToPinata).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(200);
-    expect(body.data.cid).toBe("ipfs://" + FAKE_IPFS_HASH);
+    expect(body.data.cid).toBe(FAKE_IPFS_URI);
   });
 
-  it("should prefix the CID with ipfs:// regardless of the hash value", async () => {
-    const differentHash = "QmAnotherCID987";
-    refs.pinFileToIPFS.mockResolvedValue({ IpfsHash: differentHash });
+  it("should return the CID string as-is from uploadToPinata", async () => {
+    const differentCID = "ipfs://QmAnotherCID987";
+    refs.uploadToPinata.mockResolvedValue(differentCID);
 
     const file = makeFile("%PDF-1.4 another", "application/pdf");
     const request = makeUploadRequest(file);
@@ -224,35 +222,31 @@ describe("POST /api/upload", () => {
     const response = await POST(request);
     const body = await response.json();
 
-    expect(body.data.cid).toBe("ipfs://" + differentHash);
+    expect(body.data.cid).toBe(differentCID);
     expect(body.data.cid.startsWith("ipfs://")).toBe(true);
   });
 
-  it("should pass pinataMetadata.name to Pinata derived from the uploaded file name", async () => {
+  it("should pass the file and its name to uploadToPinata", async () => {
     const file = makeFile("%PDF-1.4 content", "application/pdf", "conflict-free-cert.pdf");
     const request = makeUploadRequest(file);
 
     await POST(request);
 
-    const callArgs = refs.pinFileToIPFS.mock.calls[0];
-    // The route sets pinataMetadata.name to file.name.
-    // In jsdom, FormData serializes files as Blobs and the name field
-    // is "blob" — this reflects the actual runtime behavior under test.
-    expect(callArgs[1]).toEqual(
-      expect.objectContaining({
-        pinataMetadata: expect.objectContaining({ name: expect.any(String) }),
-      })
-    );
-    // The name must be a non-empty string (the route never passes undefined)
-    expect((callArgs[1] as { pinataMetadata: { name: string } }).pinataMetadata.name).toBeTruthy();
+    expect(refs.uploadToPinata).toHaveBeenCalledTimes(1);
+    const [passedFile, passedName] = refs.uploadToPinata.mock.calls[0];
+    // The file argument must be a File/Blob
+    expect(passedFile).toBeTruthy();
+    // The name must be a non-empty string
+    expect(typeof passedName).toBe("string");
+    expect(passedName).toBeTruthy();
   });
 
   // -------------------------------------------------------------------------
-  // 500 on Pinata failure
+  // 500 on uploadToPinata failure
   // -------------------------------------------------------------------------
 
-  it("should return 500 when Pinata throws an error", async () => {
-    refs.pinFileToIPFS.mockRejectedValue(new Error("Pinata service unavailable"));
+  it("should return 500 when uploadToPinata throws an Error", async () => {
+    refs.uploadToPinata.mockRejectedValue(new Error("Pinata service unavailable"));
 
     const file = makeFile("%PDF-1.4 doc", "application/pdf");
     const request = makeUploadRequest(file);
@@ -265,9 +259,9 @@ describe("POST /api/upload", () => {
     expect(body.error).toBe("Pinata service unavailable");
   });
 
-  it("should return 500 with fallback message when a non-Error Pinata failure occurs", async () => {
+  it("should return 500 with fallback message when a non-Error failure occurs", async () => {
     // eslint-disable-next-line @typescript-eslint/only-throw-error
-    refs.pinFileToIPFS.mockRejectedValue("string error");
+    refs.uploadToPinata.mockRejectedValue("string error");
 
     const file = makeFile("%PDF-1.4 doc", "application/pdf");
     const request = makeUploadRequest(file);
