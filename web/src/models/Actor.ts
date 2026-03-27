@@ -42,6 +42,11 @@ const ActorSchema = new Schema<ActorDocument>(
     location: { type: String, required: true },
     /** false after deactivateActor() is called */
     isActive: { type: Boolean, required: true },
+    /**
+     * ActorStatus ordinal: 0=Pending, 1=Approved, 2=Rejected, 3=Canceled.
+     * Set to 0 on ActorRegistered, updated by ActorApproved / ActorRejected events.
+     */
+    status: { type: Number, required: true, default: 0 },
     /** true after certifyIssuer() is called by admin */
     isCertifiedIssuer: { type: Boolean, required: true },
     /** block in which the ActorRegistered event was emitted */

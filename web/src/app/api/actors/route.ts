@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { ethers } from "ethers";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ActorModel } from "@/models";
 import type { ApiResponse, IMongoActor } from "@/types";
@@ -43,7 +44,15 @@ export async function GET(
 
     const address = searchParams.get("address");
     if (address) {
-      query.actorAddress = address;
+      // Normalize to checksum address then use case-insensitive regex to
+      // handle any case variant stored by the sync indexer.
+      let normalizedAddress = address;
+      try {
+        normalizedAddress = ethers.getAddress(address);
+      } catch {
+        // If the address is invalid, fall through with the raw value
+      }
+      query.actorAddress = { $regex: new RegExp(`^${normalizedAddress}$`, "i") };
     }
 
     const actors = await ActorModel.find(query)

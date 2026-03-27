@@ -15,7 +15,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/mongodb";
-import { TransferModel } from "@/models";
+import { TransferModel, MaterialModel } from "@/models";
 import type { ApiResponse, IMongoTransfer } from "@/types";
 
 export async function GET(
@@ -53,7 +53,23 @@ export async function GET(
       .sort({ blockNumber: -1 })
       .lean<IMongoTransfer[]>();
 
-    return NextResponse.json({ data: transfers, error: null });
+    // Enrich with material names — fetch unique materialIds in one query
+    const materialIds = [...new Set(transfers.map((t) => t.materialId))];
+    const materials = await MaterialModel.find(
+      { id: { $in: materialIds } },
+      { id: 1, mineralType: 1, origin: 1 }
+    ).lean<{ id: string; mineralType: string; origin: string }[]>();
+
+    const nameByMaterialId = new Map(
+      materials.map((m) => [m.id, `${m.mineralType} · ${m.origin}`])
+    );
+
+    const enriched: IMongoTransfer[] = transfers.map((t) => {
+      const materialName = nameByMaterialId.get(t.materialId);
+      return materialName !== undefined ? { ...t, materialName } : t;
+    });
+
+    return NextResponse.json({ data: enriched, error: null });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to fetch transfers";

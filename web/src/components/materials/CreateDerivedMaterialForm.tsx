@@ -11,6 +11,7 @@
  *
  * Form validation via react-hook-form + zod (DECISION 2).
  * Toast via sonner (DECISION 1).
+ * Parent materials are selected via checkboxes populated from useMaterials().
  */
 
 import { useState } from "react";
@@ -24,49 +25,32 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useWallet } from "@/hooks/useWallet";
+import { useMaterials } from "@/hooks/useMaterials";
 import { createDerivedMaterial } from "@/lib/contract";
-import type { CreateDerivedMaterialFormProps } from "@/types";
+import type { CreateDerivedMaterialFormProps, IMongoMaterial } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Zod schema
 // ---------------------------------------------------------------------------
-
-/**
- * Validates that parentIds is a comma-separated list of one or more
- * positive integers (uint256-compatible).
- */
-const parentIdsSchema = z
-  .string()
-  .min(1, "At least one parent ID is required")
-  .refine(
-    (v) => {
-      const parts = v.split(",").map((s) => s.trim());
-      return (
-        parts.length > 0 &&
-        parts.every((p) => p.length > 0 && /^\d+$/.test(p) && BigInt(p) > BigInt(0))
-      );
-    },
-    {
-      message:
-        "Enter one or more positive whole-number IDs separated by commas (e.g. 1, 2, 3)",
-    }
-  );
 
 const createDerivedSchema = z.object({
   mineralType: z
     .string()
     .min(1, "Mineral type is required")
     .max(64, "Mineral type must be 64 characters or fewer"),
-  parentIds: parentIdsSchema,
   quantity: z
     .string()
     .min(1, "Quantity is required")
     .refine(
       (v) => {
         const n = Number(v);
-        return !isNaN(n) && n > 0 && Number.isInteger(n);
+        return !isNaN(n) && n > 0;
       },
-      { message: "Quantity must be a positive whole number" }
+      { message: "Quantity must be a positive number" }
+    )
+    .refine(
+      (v) => /^\d+(\.\d{1,3})?$/.test(v),
+      { message: "Maximum 3 decimal places allowed" }
     ),
   unit: z
     .string()
@@ -77,41 +61,49 @@ const createDerivedSchema = z.object({
 type CreateDerivedFormValues = z.infer<typeof createDerivedSchema>;
 
 // ---------------------------------------------------------------------------
-// Helper
-// ---------------------------------------------------------------------------
-
-function parseParentIds(raw: string): bigint[] {
-  return raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0)
-    .map((s) => BigInt(s));
-}
-
-// ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 export function CreateDerivedMaterialForm({
   onSuccess,
 }: CreateDerivedMaterialFormProps) {
-  const { signer } = useWallet();
+  const { signer, address } = useWallet();
+  const { materials, isLoading: materialsLoading } = useMaterials(address ?? undefined);
+
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [parentIdsError, setParentIdsError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CreateDerivedFormValues>({
     resolver: zodResolver(createDerivedSchema),
     defaultValues: {
       mineralType: "",
-      parentIds: "",
       quantity: "",
       unit: "kg",
     },
   });
+
+  function toggleParent(materialId: string, material: IMongoMaterial) {
+    const next = new Set(selectedIds);
+    if (next.has(materialId)) {
+      next.delete(materialId);
+    } else {
+      next.add(materialId);
+      // Auto-populate unit from the first selected parent material
+      if (next.size === 1) {
+        setValue("unit", material.unit, { shouldValidate: false });
+      }
+    }
+    setSelectedIds(next);
+    // Clear parent IDs error when user selects at least one
+    if (next.size > 0) setParentIdsError(null);
+  }
 
   async function onSubmit(values: CreateDerivedFormValues) {
     if (!signer) {
@@ -119,32 +111,61 @@ export function CreateDerivedMaterialForm({
       return;
     }
 
+    if (selectedIds.size === 0) {
+      setParentIdsError("Select at least one parent material.");
+      return;
+    }
+
     setSubmitError(null);
+    setParentIdsError(null);
 
     try {
-      const ids = parseParentIds(values.parentIds);
+      const ids = Array.from(selectedIds).map((id) => BigInt(id));
+      // Convert decimal quantity to integer by multiplying by 1000.
+      // Stored on-chain as milli-units (e.g. 450.5 kg → 450500 milli-kg).
+      const quantityMillis = BigInt(Math.round(Number(values.quantity) * 1000));
       await createDerivedMaterial(
         signer,
         values.mineralType,
         ids,
-        BigInt(values.quantity),
+        quantityMillis,
         values.unit
       );
       toast.success("Derived material created", {
         description: `${values.mineralType} derived from ${ids.length} parent material${ids.length !== 1 ? "s" : ""}.`,
       });
       reset();
+      setSelectedIds(new Set());
       onSuccess();
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Transaction failed";
-      if (
-        message.includes("user rejected") ||
-        message.includes("ACTION_REJECTED")
-      ) {
-        setSubmitError("Transaction was rejected in MetaMask.");
+      if (err instanceof Error) {
+        const message = err.message;
+        if (
+          message.includes("user rejected") ||
+          message.includes("ACTION_REJECTED")
+        ) {
+          setSubmitError("Transaction was rejected in MetaMask.");
+          return;
+        }
+        // ethers v6 CALL_EXCEPTION carries revert data in err.data
+        const data: string | undefined = (err as { data?: string }).data;
+        if (data && data.length >= 10) {
+          const selector = data.slice(0, 10).toLowerCase();
+          const REVERT_MESSAGES: Record<string, string> = {
+            "0x4a0bfec1": "Not authorized to create materials",
+            "0x33c4a982": "Insufficient role — only registered actors may create materials",
+            "0xf4c463e9": "Your account is not active — awaiting approval",
+          };
+          const known = REVERT_MESSAGES[selector];
+          if (known) {
+            setSubmitError(known);
+            return;
+          }
+        }
+        const match = message.match(/reason="([^"]+)"/);
+        setSubmitError(match?.[1] ?? message);
       } else {
-        setSubmitError(message);
+        setSubmitError("Transaction failed");
       }
     }
   }
@@ -167,20 +188,51 @@ export function CreateDerivedMaterialForm({
         )}
       </div>
 
-      {/* Parent IDs */}
+      {/* Parent materials — checkbox list */}
       <div className="space-y-1.5">
-        <Label htmlFor="dm-parentIds">Parent material IDs</Label>
-        <Input
-          id="dm-parentIds"
-          placeholder="1, 2, 3"
-          {...register("parentIds")}
-          disabled={isSubmitting}
-        />
-        <p className="text-xs text-muted-foreground">
-          Comma-separated on-chain IDs of the source materials used as input.
-        </p>
-        {errors.parentIds && (
-          <p className="text-xs text-destructive">{errors.parentIds.message}</p>
+        <Label>Parent materials</Label>
+        {materialsLoading ? (
+          <p className="text-xs text-muted-foreground">Loading your materials…</p>
+        ) : materials.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No materials found. You must own materials to create a derived material.
+          </p>
+        ) : (
+          <div className="rounded-lg border border-input divide-y divide-border max-h-48 overflow-y-auto">
+            {materials.map((m) => {
+              const isChecked = selectedIds.has(m.id);
+              return (
+                <label
+                  key={m.id}
+                  className="flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-muted/50 transition-colors"
+                >
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-input accent-primary"
+                    checked={isChecked}
+                    onChange={() => toggleParent(m.id, m)}
+                    disabled={isSubmitting}
+                  />
+                  <span className="text-sm">
+                    <span className="font-medium">#{m.id}</span>
+                    {" — "}
+                    {m.mineralType}
+                    {" ("}
+                    {m.quantity} {m.unit}
+                    {")"}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+        {selectedIds.size > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {selectedIds.size} parent material{selectedIds.size !== 1 ? "s" : ""} selected
+          </p>
+        )}
+        {parentIdsError && (
+          <p className="text-xs text-destructive">{parentIdsError}</p>
         )}
       </div>
 
@@ -191,8 +243,8 @@ export function CreateDerivedMaterialForm({
           <Input
             id="dm-quantity"
             type="number"
-            min="1"
-            step="1"
+            min="0.001"
+            step="0.001"
             placeholder="450"
             {...register("quantity")}
             disabled={isSubmitting}

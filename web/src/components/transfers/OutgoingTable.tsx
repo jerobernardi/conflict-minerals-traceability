@@ -45,7 +45,7 @@ export function OutgoingTable({ transfers }: OutgoingTableProps) {
       <TableHeader>
         <TableRow>
           <TableHead>Transfer ID</TableHead>
-          <TableHead>Material ID</TableHead>
+          <TableHead>Material</TableHead>
           <TableHead>To</TableHead>
           <TableHead>Quantity</TableHead>
           <TableHead>Date</TableHead>
@@ -58,8 +58,17 @@ export function OutgoingTable({ transfers }: OutgoingTableProps) {
             <TableCell className="font-mono text-xs">
               #{transfer.id}
             </TableCell>
-            <TableCell className="font-mono text-xs">
-              #{transfer.materialId}
+            <TableCell>
+              {transfer.materialName ? (
+                <span>
+                  {transfer.materialName}{" "}
+                  <span className="font-mono text-xs text-muted-foreground">
+                    #{transfer.materialId}
+                  </span>
+                </span>
+              ) : (
+                <span className="font-mono text-xs">#{transfer.materialId}</span>
+              )}
             </TableCell>
             <TableCell className="font-mono text-xs" title={transfer.to}>
               {truncateAddress(transfer.to)}

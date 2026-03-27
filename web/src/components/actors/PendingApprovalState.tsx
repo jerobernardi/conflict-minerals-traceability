@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import { Clock, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { ActorRoleLabel } from "@/types";
 import type { PendingApprovalProps } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export function PendingApprovalState({
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   async function handleRefresh() {
+    toast.info("Checking registration status…");
     setIsRefreshing(true);
     try {
       onRefresh();

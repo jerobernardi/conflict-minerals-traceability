@@ -46,8 +46,26 @@ import type { IMongoActor, ActorsApiResponse, AdminStatsProps } from "@/types";
  * Parses a user-visible error message from any thrown value.
  * Handles ethers v6 rejection objects and plain Error instances.
  */
+// Maps ethers v6 custom error selectors (first 4 bytes of keccak256) to human-readable messages.
+// Selector computed with: cast keccak "ErrorName(types)" | cut -c1-10
+const CUSTOM_ERROR_MESSAGES: Record<string, string> = {
+  "0x97659547": "Actor is not in Pending status — may already be approved or rejected",
+  "0x8d202074": "Actor is already registered",
+  "0x319d7ac3": "Actor not found",
+  "0xf4c463e9": "Actor is not active",
+  "0x4a0bfec1": "Not authorized to perform this action",
+  "0x33c4a982": "Insufficient role for this action",
+};
+
 function parseError(err: unknown): string {
   if (err instanceof Error) {
+    // ethers v6 CALL_EXCEPTION carries the raw revert data in err.data
+    const data: string | undefined = (err as { data?: string }).data;
+    if (data && data.length >= 10) {
+      const selector = data.slice(0, 10).toLowerCase();
+      const known = CUSTOM_ERROR_MESSAGES[selector];
+      if (known) return known;
+    }
     const match = err.message.match(/reason="([^"]+)"/);
     if (match?.[1]) return match[1];
     return err.message;

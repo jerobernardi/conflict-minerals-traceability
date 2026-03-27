@@ -204,7 +204,11 @@ export function ActorRegistrationForm({ onSuccess }: ActorRegistrationFormProps)
                     className="w-full"
                     aria-invalid={errors.roleStr ? "true" : undefined}
                   >
-                    <SelectValue placeholder="Select a role" />
+                    <SelectValue placeholder="Select a role">
+                      {selectedRoleStr
+                        ? (ActorRoleLabel[parseInt(selectedRoleStr, 10) as ActorRole] ?? selectedRoleStr)
+                        : null}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {/* ActorRole ordinals 1–7 with labels from ActorRoleLabel */}

@@ -66,7 +66,13 @@ export async function GET(): Promise<
       });
     }
 
-    const fromBlock = syncState.lastIndexedBlock + 1;
+    // Use lastIndexedBlock (not +1) to re-process the boundary block on every
+    // sync. This ensures events that landed in the same block as the last sync
+    // are not skipped. Upsert logic (findOneAndUpdate with upsert:true) makes
+    // reprocessing idempotent.
+    const fromBlock = syncState.lastIndexedBlock > 0
+      ? syncState.lastIndexedBlock
+      : 0;
 
     // -----------------------------------------------------------------------
     // STEP B — Create read-only provider and get current block
@@ -391,6 +397,8 @@ export async function GET(): Promise<
             location: String(raw.location),
             isActive: Boolean(raw.isActive),
             isCertifiedIssuer: Boolean(raw.isCertifiedIssuer),
+            // ActorStatus.Pending = 0 — set on registration, updated by approve/reject events
+            status: 0,
             blockNumber: log.blockNumber,
             transactionHash: log.transactionHash,
             indexedAt: new Date(),

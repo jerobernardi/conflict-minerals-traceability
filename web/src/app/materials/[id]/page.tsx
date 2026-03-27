@@ -31,7 +31,9 @@ import {
   FileText,
   ExternalLink,
   AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   Card,
   CardContent,
@@ -42,12 +44,21 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { ConnectWallet } from "@/components/shared/ConnectWallet";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ProcessTimeline } from "@/components/materials/ProcessTimeline";
 import { TransferInitiationForm } from "@/components/materials/TransferInitiationForm";
+import { RequestCertificateForm } from "@/components/certificates/RequestCertificateForm";
 import { useWallet } from "@/hooks/useWallet";
+import { useActorRole } from "@/hooks/useActorRole";
 import type { IMongoMaterial, IMongoProcess } from "@/types";
 
 // ---------------------------------------------------------------------------
@@ -194,17 +205,27 @@ function MetadataRow({
 interface MaterialMetadataCardProps {
   material: IMongoMaterial;
   address: string | null;
+  role: number;
   onTransferSuccess: () => void;
 }
 
 function MaterialMetadataCard({
   material,
   address,
+  role,
   onTransferSuccess,
 }: MaterialMetadataCardProps) {
   const isOwner =
     address &&
     material.creator.toLowerCase() === address.toLowerCase();
+
+  // Show "Request Certificate" for owners with supply-chain roles (1–5, 7)
+  // ActorRole.Certifier = 6 — Certifiers issue directly, not via requests
+  // ActorRole.None = 0 — unregistered actors cannot request
+  const canRequestCertificate =
+    isOwner && role >= 1 && role <= 7 && role !== 6;
+
+  const [certDialogOpen, setCertDialogOpen] = useState(false);
 
   return (
     <Card>
@@ -285,6 +306,44 @@ function MaterialMetadataCard({
           View trace graph
         </Link>
 
+        {/* Request Certificate — owner only, non-Certifier roles */}
+        {canRequestCertificate && (
+          <>
+            <Separator className="my-1" />
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => setCertDialogOpen(true)}
+            >
+              <ShieldCheck className="mr-2 h-4 w-4" />
+              Request Certificate
+            </Button>
+
+            <Dialog
+              open={certDialogOpen}
+              onOpenChange={setCertDialogOpen}
+            >
+              <DialogContent className="max-w-md sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Request Certificate</DialogTitle>
+                  <DialogDescription>
+                    Submit a certificate request for Material #{material.id}.
+                    A Certifier will review your request.
+                  </DialogDescription>
+                </DialogHeader>
+                <RequestCertificateForm
+                  materialId={material.id}
+                  onSuccess={() => {
+                    setCertDialogOpen(false);
+                    toast.success("Certificate request submitted!");
+                  }}
+                />
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
+
         {/* Transfer form — owner only */}
         {isOwner && (
           <>
@@ -307,9 +366,10 @@ function MaterialMetadataCard({
 interface DetailContentProps {
   id: string;
   address: string | null;
+  role: number;
 }
 
-function DetailContent({ id, address }: DetailContentProps) {
+function DetailContent({ id, address, role }: DetailContentProps) {
   const [material, setMaterial] = useState<IMongoMaterial | null>(null);
   const [processes, setProcesses] = useState<IMongoProcess[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -428,6 +488,7 @@ function DetailContent({ id, address }: DetailContentProps) {
           <MaterialMetadataCard
             material={material}
             address={address}
+            role={role}
             onTransferSuccess={() => setFetchTrigger((t) => t + 1)}
           />
         </div>
@@ -447,10 +508,11 @@ export default function MaterialDetailPage({
 }) {
   const { id } = use(params);
   const { address, isConnected } = useWallet();
+  const { role } = useActorRole();
 
   if (!isConnected) {
     return <ConnectWallet />;
   }
 
-  return <DetailContent id={id} address={address} />;
+  return <DetailContent id={id} address={address} role={role} />;
 }

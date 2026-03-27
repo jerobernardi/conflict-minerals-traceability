@@ -14,7 +14,7 @@
 |---|---|---|---|
 | Smart contract | | | 3 (reopened twice for minor patches: getTransfer Step 1, getCertificate Step 2; reopened Session 14 for approval flow: approveActor, rejectActor, ActorStatus enum, 12 new tests) |
 | Tests | | | 1 |
-| Frontend | | | 14 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page + certificate issuance complete; Step 13: traceability graph Cytoscape.js + dagre DAG visualization) |
+| Frontend | | | 15 so far (Steps 0–9 complete; Phase 4: materials feature + dashboard page + certificate issuance complete; Step 13: traceability graph Cytoscape.js + dagre DAG visualization; Step 14: profile page wallet info + material portfolio) |
 | MCP | | | |
 | Documentation | | | 2 (Session 1 bootstrap; Session 17 agent context file extraction) |
 
@@ -355,6 +355,19 @@ Frontend updates (web/):
 
 ---
 
+### Session 21 — 2026-03-26 — Profile Page (Phase 4 Step 14)
+**Module:** web
+**What was built:** Profile page feature implemented in two atoms with co-located test atoms. API layer (Atom 14-F1): `GET /api/profile?address=` route returning a `ProfileResponse` containing actor record, ownedMaterials, transferredMaterials, totalCertificates, and totalProcesses sourced from MongoDB. All five queries execute concurrently via `Promise.all`. Address matching is case-insensitive. Returns HTTP 400 on missing or empty address; returns `null` for the actor field when the address is not registered. Hook and page (Atom 14-F2): `web/src/hooks/useProfile.ts` following the `useTraceability` pattern; `truncateAddress(address: string)` utility added to `web/src/lib/utils.ts` with a short-address guard; `web/src/app/profile/page.tsx` rendering an actor card, tabbed material portfolio (owned / transferred), and an activity summary panel. Shadcn Tabs, Badge, Table, Tooltip, and Card components used throughout. Wallet-not-connected state handled. Type files created first per DECISION 6: `web/src/types/api/profile.ts` and `web/src/types/hooks/profile.ts`, with `web/src/types/index.ts` updated. Tests (Atom 14-T1 + 14-T2): profile API route tests covering happy path for registered and unregistered addresses, concurrent query validation, 400 validation, case-insensitivity, and error handling; `useProfile` hook tests mirroring the `useTraceability` test pattern; `truncateAddress` unit tests including short-address edge case.
+**AI first attempt quality:** Correct on first attempt
+**Errors observed:**
+- None recorded
+**Architectural decisions made this session:**
+- Step 14 used 2 atoms instead of 3. The profile page has one natural seam (API / UI) and no independent pure-logic layer that would justify a separate atom. Fewer atoms reduce coordination overhead when the domain complexity does not warrant the additional split. This is the intended use of the atomization heuristic: match granularity to complexity, do not apply it mechanically.
+**Approximate time:** ~1.5 hours
+**AI time saving estimate:** Compared to manual implementation of the API route, hook, page, and full test coverage, saved approximately 4–5 hours. Concurrent Promise.all query construction and the full Vitest mock scaffolding are the highest-value generated artifacts.
+
+---
+
 ## Error Pattern Analysis
 
 **Phase 1 (Sessions 1-3 — MCP + scaffolding):** No significant AI errors recorded for the MCP server and project bootstrap phases.
@@ -409,6 +422,12 @@ Always write the failing test first when adding a new branch to a state machine 
 1. Third-party Cytoscape layout plugins (dagre, cola, etc.) register themselves at runtime under a string name that the TypeScript closed union does not include. Always cast the layout config object with `as cytoscape.LayoutOptions` when using a plugin layout. Do not attempt to extend the union — the cast is narrower and more maintainable.
 2. Splitting graph visualization into a pure transformer module (`traceTransformer.ts`) with `import type` only, and a client-only React component, is the correct architecture for SSR/Next.js projects. The transformer can be unit-tested in Node.js (Vitest) without a DOM, and the component never runs on the server. This separation prevented an entire class of server-side rendering errors.
 
+**Phase 4 Step 14 (Session 21 — Profile page):** Zero errors — correct on first attempt. Notable pattern: `Promise.all` for concurrent MongoDB queries is the standard approach when a single API route needs to assemble data from multiple independent collections. Serializing those queries would add unnecessary latency proportional to the number of collections queried. The five-query profile route (`actor`, `ownedMaterials`, `transferredMaterials`, `totalCertificates`, `totalProcesses`) demonstrates this pattern cleanly.
+
+Atomization milestone: Step 14 is the first step to use only 2 atoms (down from 3 in Step 13). The reduction is intentional — the profile page has one natural seam and no independent pure-logic layer. Atomization granularity should be driven by domain complexity, not applied as a fixed rule.
+
+**Milestone — Phase 4 complete:** Step 14 is likely the final feature session before Phase 6 (Polish and Submission). All major domain flows are now implemented: actor registration and approval, material creation and derivation, process recording, transfers, certificate issuance and revocation, full traceability graph, and per-actor profile. Phase 5 and Phase 6 work remaining is polish, diagrams, screenshots, and submission artifacts — not new feature development.
+
 ---
 
 ## Chat References
@@ -420,4 +439,28 @@ Always write the failing test first when adding a new branch to a state machine 
 
 ## Retrospective Notes
 
-[To be written at project completion — Phase 6]
+**Status as of 2026-03-26 — Phase 4 complete, Phase 5 and Phase 6 pending**
+
+Session 21 (Step 14 — Profile Page) is likely the final feature development session. All major domain flows are implemented and tested. The platform now covers the full supply chain lifecycle end-to-end: actor registration with admin approval, mineral batch creation, derived material production, process recording, material transfers, certificate issuance with IPFS anchoring, certificate revocation, full traceability graph visualization, and per-actor profile pages.
+
+**Remaining work before submission:**
+
+Phase 5 — Polish and Stabilization:
+- Cytoscape graph polish (node styling, edge labels, zoom/pan controls)
+- IPFS certificate link verification via Pinata gateway
+- End-to-end smoke test on Anvil with all seven actor roles
+
+Phase 6 — Submission Artifacts:
+- Minimum 5 PNG screenshots of the running application (required for TFM submission)
+- Mermaid architecture diagrams updated in `docs/arquitectura.md` and `docs/flujo-datos.md` to reflect all Phase 4 features
+- README.md finalization: deployed contract address, technologies used, AI/MCP section
+- IA.md retrospective completion — this section to be written in full after Phase 6
+- Video recording demonstrating the full supply chain flow for submission
+
+**Patterns that proved most valuable across all phases:**
+- ABI-first type derivation caught two missing contract getters (`getTransfer`, `getCertificate`) that would not have surfaced until integration testing
+- `Promise.all` for concurrent queries (both blockchain events in /api/sync and MongoDB queries in /api/profile)
+- Pure transformer modules (`traceTransformer.ts`) separable from React — testable without a DOM
+- opusplan (Opus planning + Sonnet execution) effective for architecturally complex sessions; Sonnet alone sufficient for well-scoped feature steps
+
+[Full retrospective to be written at project completion after Phase 6]

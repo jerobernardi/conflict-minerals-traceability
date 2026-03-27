@@ -34,6 +34,17 @@ export function useActorRole(): UseActorRoleResult {
       return;
     }
 
+    // Admin address is not registered as an actor on-chain — skip the
+    // contract call entirely to avoid a revert (0x319d7ac3 ActorNotFound).
+    // isAdmin is derived client-side from NEXT_PUBLIC_ADMIN_ADDRESS below.
+    const adminAddr = process.env.NEXT_PUBLIC_ADMIN_ADDRESS?.toLowerCase() ?? "";
+    if (adminAddr && address.toLowerCase() === adminAddr) {
+      setActor(null);
+      setIsLoading(false);
+      setError(null);
+      return;
+    }
+
     let cancelled = false;
 
     async function fetchActor() {

@@ -34,6 +34,8 @@ export function useTransfers(address: string | undefined): UseTransfersResult {
       setIsLoading(true);
       setError(null);
       try {
+        await fetch("/api/sync");
+
         const url = `/api/transfers?address=${encodeURIComponent(address!)}&role=all`;
         const res = await fetch(url, { signal: controller.signal });
 

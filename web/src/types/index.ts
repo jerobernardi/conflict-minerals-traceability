@@ -14,6 +14,7 @@
  */
 
 import type { ActorStatus } from "./enums/userStatus";
+import type { CertificateRequestStatus } from "./enums/certificateRequestStatus";
 
 // =============================================================================
 // SECTION 1 — Enums
@@ -605,6 +606,17 @@ export const TransferStatusLabel: Record<TransferStatus, string> = {
 };
 
 /**
+ * Human-readable labels for CertificateRequestStatus enum values.
+ * DECISION 7: numeric literals because const enum is erased across modules.
+ * 0=Pending, 1=Approved, 2=Rejected
+ */
+export const CertificateRequestStatusLabel: Record<CertificateRequestStatus, string> = {
+  0: "Pending",    // CertificateRequestStatus.Pending
+  1: "Approved",   // CertificateRequestStatus.Approved
+  2: "Rejected",   // CertificateRequestStatus.Rejected
+};
+
+/**
  * Allowed mineral types as a string union.
  * Sourced from CLAUDE.md Section 2 domain vocabulary.
  */
@@ -657,12 +669,11 @@ export interface IMongoMaterial
 /**
  * MongoDB-serialized version of IActor.
  * IActor has no bigint fields, but includes indexing metadata.
- * `status` is a UI-derived field computed from `isActive` at read time —
- * it is not persisted in MongoDB and is therefore optional here.
+ * `status` is persisted in MongoDB and updated by ActorApproved / ActorRejected events.
  */
 export interface IMongoActor extends Omit<IActor, "status"> {
-  /** UI-derived registration lifecycle status — not stored in MongoDB */
-  status?: ActorStatus;
+  /** Registration lifecycle status — stored in MongoDB (0=Pending, 1=Approved, 2=Rejected, 3=Canceled) */
+  status: ActorStatus;
   _id?: string;
   blockNumber: number;
   transactionHash: string;
@@ -742,6 +753,38 @@ export interface IMongoTransfer
   blockNumber: number;
   transactionHash: string;
   indexedAt: Date;
+  /** Denormalized from Material — e.g. "Cobalt · Kolwezi" — populated by /api/transfers */
+  materialName?: string;
+}
+
+/**
+ * MongoDB document for an off-chain certificate request.
+ * Not derived from the smart contract ABI — this is a purely off-chain queue
+ * where actors request certificates and Certifiers approve/reject them.
+ */
+export interface IMongoCertificateRequest {
+  /** MongoDB document ID */
+  _id: string;
+  /** On-chain material ID (decimal string) */
+  materialId: string;
+  /** Wallet address of the actor requesting the certificate (lowercase) */
+  requesterAddress: string;
+  /** CertificateType enum ordinal (0–7) */
+  certificateType: number;
+  /** Free-text notes from the requester */
+  notes: string;
+  /** CertificateRequestStatus ordinal: 0=Pending, 1=Approved, 2=Rejected */
+  status: CertificateRequestStatus;
+  /** Wallet address of the Certifier who reviewed the request — null if pending */
+  reviewerAddress: string | null;
+  /** Reason for rejection — null unless rejected */
+  rejectionReason: string | null;
+  /** On-chain certificate ID (decimal string) assigned upon approval — null otherwise */
+  certificateId: string | null;
+  /** ISO timestamp of document creation */
+  createdAt: string;
+  /** ISO timestamp of last modification */
+  updatedAt: string;
 }
 
 // =============================================================================
@@ -760,6 +803,26 @@ export * from "./api/sync";
 export * from "./api/dashboard";
 export * from "./api/materials";
 export * from "./api/trace";
+// api/profile.ts is a placeholder — ProfileResponse is defined below in Section 7
+
+/**
+ * Response shape for GET /api/profile?address=0x...
+ *
+ * actor is null when the address has not been registered on-chain.
+ * Empty arrays are valid — unregistered addresses return 200 with empty data.
+ */
+export interface ProfileResponse {
+  /** Registered actor document, or null if address not in the index */
+  actor: IMongoActor | null;
+  /** Materials whose creator field matches the queried address */
+  ownedMaterials: IMongoMaterial[];
+  /** Materials the actor transferred away (Accepted transfers only) */
+  transferredMaterials: IMongoMaterial[];
+  /** Count of Certificate documents where issuerAddress === address */
+  totalCertificates: number;
+  /** Count of Process documents where plant === address */
+  totalProcesses: number;
+}
 
 export type MaterialsApiResponse = ApiResponse<IMongoMaterial[]>;
 export type MaterialByIdApiResponse = ApiResponse<IMongoMaterial>;
@@ -776,6 +839,9 @@ export type UploadApiResponse = ApiResponse<{
 export type DashboardStatsApiResponse = ApiResponse<DashboardStatsResponse>;
 export type TransfersApiResponse = ApiResponse<IMongoTransfer[]>;
 export type TransferByIdApiResponse = ApiResponse<IMongoTransfer>;
+export type ProfileApiResponse = ApiResponse<ProfileResponse>;
+export type CertificateRequestsApiResponse = ApiResponse<IMongoCertificateRequest[]>;
+export type CertificateRequestByIdApiResponse = ApiResponse<IMongoCertificateRequest>;
 
 // =============================================================================
 // SECTION 8 — Context and hook types
@@ -786,6 +852,8 @@ export * from "./hooks/actorRole";
 export * from "./hooks/materials";
 export * from "./hooks/transfers";
 export * from "./hooks/traceability";
+export * from "./hooks/profile";
+export * from "./hooks/certificateRequests";
 
 // =============================================================================
 // SECTION 9 — Component prop types
@@ -805,3 +873,4 @@ export * from "./components/trace";
 // =============================================================================
 
 export * from "./enums/userStatus";
+export * from "./enums/certificateRequestStatus";

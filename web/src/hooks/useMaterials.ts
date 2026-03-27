@@ -29,6 +29,10 @@ export function useMaterials(address?: string): UseMaterialsResult {
       setIsLoading(true);
       setError(null);
       try {
+        // Sync on-chain events into MongoDB before reading, so UI always
+        // reflects current chain state without a manual trigger.
+        await fetch("/api/sync");
+
         const url = address
           ? `/api/materials?owner=${encodeURIComponent(address)}`
           : "/api/materials";

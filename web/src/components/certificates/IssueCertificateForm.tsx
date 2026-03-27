@@ -37,9 +37,11 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
+import { ethers } from "ethers";
 import { useWallet } from "@/hooks/useWallet";
 import { hashFile } from "@/lib/hash";
 import { issueCertificate } from "@/lib/contract";
+import { INDUSTRIAL_TRACEABILITY_ABI } from "@/contracts/abi";
 import type { IssueCertificateFormProps } from "@/types";
 
 // ---------------------------------------------------------------------------
@@ -206,7 +208,7 @@ export function IssueCertificateForm({
       // ------------------------------------------------------------------
       setSubmitStep("confirming");
 
-      await issueCertificate(
+      const receipt = await issueCertificate(
         signer,
         materialId,
         certType,
@@ -217,8 +219,26 @@ export function IssueCertificateForm({
       );
 
       // ------------------------------------------------------------------
-      // STEP 5: Done
+      // STEP 5: Extract certificateId from CertificateIssued event logs
       // ------------------------------------------------------------------
+      let certificateId: string | undefined;
+      try {
+        const iface = new ethers.Interface(INDUSTRIAL_TRACEABILITY_ABI);
+        for (const log of receipt.logs) {
+          const parsed = iface.parseLog({
+            topics: log.topics as string[],
+            data: log.data,
+          });
+          if (parsed?.name === "CertificateIssued") {
+            // CertificateIssued(uint256 indexed certificateId, uint256 indexed materialId, uint8 certType, address issuer)
+            certificateId = parsed.args[0]?.toString();
+            break;
+          }
+        }
+      } catch {
+        // Non-critical — certificateId is optional
+      }
+
       setSubmitStep("done");
       toast.success("Certificate issued successfully!");
 
@@ -228,7 +248,7 @@ export function IssueCertificateForm({
       setFileError(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
 
-      onSuccess();
+      onSuccess(certificateId);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Certificate issuance failed";

@@ -30,6 +30,7 @@ import {
   Award,
   Layers,
   UserX,
+  Bell,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
@@ -177,6 +178,8 @@ function DashboardContent({
       setIsLoadingStats(true);
       setStatsError(null);
       try {
+        await fetch("/api/sync");
+
         const res = await fetch(
           `/api/dashboard/stats?address=${address}&role=${effectiveRole}`,
           { signal: controller.signal }
@@ -221,6 +224,24 @@ function DashboardContent({
             setIsLoadingStats(true);
           }}
         />
+      )}
+
+      {/* Pending transfers alert */}
+      {!isLoadingStats && stats && stats.transfersPending > 0 && (
+        <Link
+          href="/transfers"
+          className="flex items-center gap-3 rounded-lg border border-yellow-400 bg-yellow-50 px-4 py-3 text-sm text-yellow-900 transition-colors hover:bg-yellow-100 dark:border-yellow-600 dark:bg-yellow-950 dark:text-yellow-200 dark:hover:bg-yellow-900"
+        >
+          <Bell className="h-4 w-4 shrink-0 text-yellow-600 dark:text-yellow-400" aria-hidden="true" />
+          <span>
+            You have{" "}
+            <strong>{stats.transfersPending}</strong>{" "}
+            pending transfer{stats.transfersPending === 1 ? "" : "s"} waiting for your review.
+          </span>
+          <span className="ml-auto text-xs font-medium underline underline-offset-2">
+            Review now →
+          </span>
+        </Link>
       )}
 
       {/* Stats grid */}
@@ -282,7 +303,7 @@ export default function DashboardPage() {
     return <DashboardSkeleton />;
   }
 
-  if (!actor) {
+  if (!actor && !isAdmin) {
     return <NotRegisteredPrompt />;
   }
 

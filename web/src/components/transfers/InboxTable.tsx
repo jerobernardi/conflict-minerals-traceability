@@ -55,7 +55,7 @@ export function InboxTable({
       <TableHeader>
         <TableRow>
           <TableHead>Transfer ID</TableHead>
-          <TableHead>Material ID</TableHead>
+          <TableHead>Material</TableHead>
           <TableHead>From</TableHead>
           <TableHead>Quantity</TableHead>
           <TableHead>Date</TableHead>
@@ -74,8 +74,17 @@ export function InboxTable({
               <TableCell className="font-mono text-xs">
                 #{transfer.id}
               </TableCell>
-              <TableCell className="font-mono text-xs">
-                #{transfer.materialId}
+              <TableCell>
+                {transfer.materialName ? (
+                  <span>
+                    {transfer.materialName}{" "}
+                    <span className="font-mono text-xs text-muted-foreground">
+                      #{transfer.materialId}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs">#{transfer.materialId}</span>
+                )}
               </TableCell>
               <TableCell
                 className="font-mono text-xs"

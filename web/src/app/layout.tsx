@@ -4,6 +4,7 @@ import "./globals.css";
 import { Web3Provider } from "@/contexts/Web3Context";
 import { Header } from "@/components/layout/Header";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import type { NavItem } from "@/types";
 import { ActorRole } from "@/types";
 
@@ -123,9 +124,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <Web3Provider>
-          <Header navItems={NAV_ITEMS} />
-          <main className="container mx-auto px-4 py-8">{children}</main>
-          <Toaster />
+          <TooltipProvider>
+            <Header navItems={NAV_ITEMS} />
+            <main className="container mx-auto px-4 py-8">{children}</main>
+            <Toaster />
+          </TooltipProvider>
         </Web3Provider>
       </body>
     </html>

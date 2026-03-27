@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { ethers } from "ethers";
 import { connectToDatabase } from "@/lib/mongodb";
 import { MaterialModel } from "@/models";
 import type { ApiResponse, IMongoMaterial } from "@/types";
@@ -30,7 +31,15 @@ export async function GET(
 
     const owner = searchParams.get("owner");
     if (owner) {
-      query.creator = owner;
+      // Normalize to checksum address for consistent case comparison,
+      // then use a case-insensitive regex to handle any case stored by sync.
+      let normalizedOwner = owner;
+      try {
+        normalizedOwner = ethers.getAddress(owner);
+      } catch {
+        // If the address is invalid, fall through with the raw value
+      }
+      query.creator = { $regex: new RegExp(`^${normalizedOwner}$`, "i") };
     }
 
     const status = searchParams.get("status");
