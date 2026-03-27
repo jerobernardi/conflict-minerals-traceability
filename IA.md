@@ -464,3 +464,164 @@ Phase 6 — Submission Artifacts:
 - opusplan (Opus planning + Sonnet execution) effective for architecturally complex sessions; Sonnet alone sufficient for well-scoped feature steps
 
 [Full retrospective to be written at project completion after Phase 6]
+
+---
+
+## Error Pattern Analysis — Aggregate (Final)
+
+Analysis covers Sessions 1–21 (all phases). Each category lists the most common manifestation, how it was corrected, and whether it recurred.
+
+---
+
+### Category 1 — Library API Mismatch (Shadcn / base-ui vs Radix)
+**Frequency:** High — affected Sessions 6, 12, 19 (at minimum)
+**How it manifested:** AI assumed Radix UI conventions (`asChild`, `toast`, the built-in `form` component) without confirming that the project uses `@base-ui/react`, which differs in composition API (`render` prop instead of `asChild`), Select callback typing (`unknown | null` instead of `string`), and component availability (no `toast`, no `form`). Session 6 hit toast + form removal. Session 12 hit data-slot targeting. Session 19 hit `asChild` on AlertDialogTrigger and Select `onValueChange` typing in a single step — three distinct mismatches in one session.
+**How it was corrected:** Reading the TypeScript interface of the shared component before use. The interface is the ground truth — not docs, not prior conventions, not Radix defaults.
+**Recurrence:** Yes — the base-ui/Radix mismatch recurred across three sessions even after Session 6 established the pattern. Root cause: the distinction between `@base-ui/react` and `@radix-ui` is not visible from component names alone. Locking the `render` prop pattern and `Controller` pattern into CLAUDE.md would have prevented Session 19 rework.
+
+---
+
+### Category 2 — const enum Erasure at Runtime
+**Frequency:** Medium — confirmed in Sessions 8 and 20
+**How it manifested:** TypeScript `const enum` declarations are erased at compile time. Cross-module references to `CertificateStatus`, `MaterialStatus`, and `ActorRole` inside `traceTransformer.ts` and inside Vitest test files produced `undefined` at runtime rather than the expected numeric value. In Session 8 it made enum values untestable as objects in Vitest. In Session 20 it caused incorrect stylesheet branching in the graph transformer.
+**How it was corrected:** Replacing all cross-module const enum references with numeric literals and documenting the mapping in comments. DECISION 7 was locked into CLAUDE.md after Session 8.
+**Recurrence:** Yes — despite DECISION 7 being locked after Session 8, Session 20 encountered the same issue in a new module (`traceTransformer.ts`). Root cause: DECISION 7 was scoped to MongoDB update operations in CLAUDE.md; the description did not explicitly cover transformer modules. The rule should have been stated as: "never use const enum references in any non-collocated module."
+
+---
+
+### Category 3 — Missing Contract Getters (Surfaced by ABI-First Derivation)
+**Frequency:** Medium — two confirmed occurrences (Sessions 7 and 8)
+**How it manifested:** `getTransfer(uint256)` was absent from the contract ABI. `getCertificate(uint256)` was absent from the contract ABI. Both were only discovered when writing typed frontend call sites — the absence of the function was immediately visible at the ABI layer, whereas reading the Solidity source would not have surfaced it as a gap until integration testing.
+**How it was corrected:** Contract patched in the same session; ABI rebuilt; typed call site verified against the updated ABI. New tests added each time (64 → 65 tests).
+**Recurrence:** No — after both getters were added the ABI was audited against the full CLAUDE.md Section 5 function list. The pattern (ABI-first type derivation as a contract completeness check) was locked in Session 7's architectural decisions. No further missing getters were discovered in subsequent sessions.
+
+---
+
+### Category 4 — Test Environment vs Browser Constraint Validation
+**Frequency:** Low — one confirmed occurrence (Session 18)
+**How it manifested:** Forms with native HTML `min`/`max` attributes on `<input>` elements did not fire the submit event in jsdom when input values violated those constraints. Tests that called `user.click(submitButton)` never reached the zod schema, causing 4 quantity-validation tests to fail silently — the submit handler was never invoked.
+**How it was corrected:** Replacing `user.click(submitButton)` with `fireEvent.submit(form)`, which bypasses native constraint validation and lets zod handle all validation logic in the test environment.
+**Recurrence:** No — the pattern was documented and applied proactively in subsequent form components.
+
+---
+
+### Category 5 — MongoDB Method Inconsistency in Tests
+**Frequency:** Low — one confirmed occurrence (Session 14)
+**How it manifested:** The sync route used `ActorModel.updateOne()` but the test mock expected `findOneAndUpdate()`. The tests passed on the mocked path but the underlying route method differed from what was tested.
+**How it was corrected:** Aligning the route to `findOneAndUpdate` with a `$set` operator — the form already used in other models and already set up in the test factory pattern.
+**Recurrence:** No — the canonical pattern (findOneAndUpdate + $set) was documented in the Error Pattern Analysis after Session 14.
+
+---
+
+### Category 6 — vi.mock Hoisting and Newable vi.fn()
+**Frequency:** Low — one confirmed occurrence (Session 8)
+**How it manifested:** Two separate Vitest-specific gotchas in the same session: (1) `vi.mock` factory closures cannot reference module-level const declarations due to hoisting — the factory runs before module initialization; (2) `vi.fn()` is not newable with `new`, but `ethers.Contract` is instantiated with `new`.
+**How it was corrected:** Inlining literal values directly inside the factory function body; replacing `vi.fn()` with a named function expression compatible with the `new` operator.
+**Recurrence:** No — both patterns were applied proactively in subsequent test files.
+
+---
+
+### Category 7 — Third-Party Cytoscape Plugin Type Gaps
+**Frequency:** Low — one confirmed occurrence (Session 20)
+**How it manifested:** `cytoscape-dagre` registers the layout name `"dagre"` at runtime but the `LayoutOptions` union in the official `cytoscape` type definitions does not include it as a valid literal. Passing the dagre config object directly caused a TypeScript strict mode error.
+**How it was corrected:** Casting the layout config as `cytoscape.LayoutOptions` at the call site.
+**Recurrence:** No — documented in Session 20 architectural decisions. Same pattern applies to any future Cytoscape layout plugin (cola, elk, etc.).
+
+---
+
+### Summary Table
+
+| Category | Sessions | Recurred | Root cause |
+|---|---|---|---|
+| Shadcn / base-ui API mismatch | 6, 12, 19 | Yes | Pattern not locked in CLAUDE.md early enough |
+| const enum erasure | 8, 20 | Yes | DECISION 7 scoped too narrowly |
+| Missing contract getters | 7, 8 | No | ABI-first derivation caught both; pattern established |
+| jsdom constraint validation | 18 | No | Documented and applied proactively |
+| MongoDB updateOne vs findOneAndUpdate | 14 | No | Canonical pattern documented after discovery |
+| vi.mock hoisting / vi.fn() newable | 8 | No | Vitest-specific; documented in test conventions |
+| Cytoscape plugin type gap | 20 | No | Type cast pattern documented |
+
+The two categories with recurrence (Shadcn API mismatch, const enum erasure) share the same structural cause: a decision was made in one context (library initialization, MongoDB updates) but the rule was stated narrowly enough that it did not generalize to a new context (component composition, transformer modules). Future projects should state architectural rules at their broadest applicable scope and explicitly list the contexts where they apply.
+
+---
+
+## Retrospective Notes — Final
+
+**Project:** Electronics Supply Chain Traceability Platform
+**TFM deliverable:** Máster en Blockchain — TFM 3
+**Completion date:** 2026-03-27
+**Final state:** 5 phases complete, 78 Forge tests passing, 11 Next.js pages, 14 API routes, MCP server operational, Cytoscape.js traceability graph, Pinata IPFS integration, MongoDB sync, full actor approval workflow.
+
+---
+
+### What worked well with the AI-assisted workflow
+
+**Agent specialization reduced context contamination.** Splitting work across agent-solidity, agent-frontend, agent-tests, and agent-scribe meant each agent loaded only the relevant context slice. The mirrored scaffolding rule (DECISION 6) and type-first discipline (DECISION 6) were never violated across 21 sessions because each agent was oriented to a narrow domain.
+
+**opusplan (Opus planning + Sonnet execution) was the correct model split for architecturally complex sessions.** Sessions 4 (contract implementation), 5 (test suite), 9 (Web3 context), 11 (blockchain indexer), and 14 (approval flow) all benefited from Opus resolving ambiguities and generating a plan before Sonnet executed. Sessions where Sonnet was used alone without a plan (Sessions 7, 16, 21) succeeded because the scope was well-defined and the prior architecture was stable. The heuristic: use opusplan when the session introduces new state, new data flows, or spec ambiguity; use Sonnet alone when the session executes a well-bounded step within an established pattern.
+
+**ABI-first type derivation acted as a contract completeness audit.** Deriving `web/src/types/index.ts` from the compiled ABI rather than the Solidity source directly caught `getTransfer` (Session 7) and `getCertificate` (Session 8) — both missing getters that would have surfaced only during integration testing otherwise. This pattern costs nothing extra and provides a free completeness check on the contract's public surface area.
+
+**CLAUDE.md as the single source of truth prevented drift across 21 sessions.** Every resolved decision (ethers v6 strict mode call pattern, const enum numeric literals, base-ui render prop, MongoDB String serialization for uint256) was locked into CLAUDE.md immediately after discovery. When the same situation arose in a later session, the agent referenced the decision rather than re-discovering the pattern from scratch. The document was the primary coordination mechanism across the entire project.
+
+**Pure transformer modules separable from React prevented a class of SSR errors.** Splitting `traceTransformer.ts` into a zero-React, zero-DOM module with `import type` only, consumed by a client-only `TraceGraph.tsx`, meant the transformer was fully unit-testable in Node.js (Vitest) without a DOM. No server-side rendering errors were encountered on the traceability graph feature — a common failure mode for Cytoscape integrations in Next.js.
+
+---
+
+### What the MCP server enabled that would not have been possible otherwise
+
+The MCP server (Session 2) wrapped `forge`, `cast`, and `anvil` as callable tools within the Claude Code session. Without it, every contract change would have required a context switch to a terminal window: compile, test, read output, return to the agent. With it, the agent could call `forge_build`, read the compiler output, and act on errors without leaving the session context.
+
+The most concrete impact was in the contract development sessions (4, 5, 7, 8, 14): after each patch to `IndustrialTraceability.sol`, the agent called `forge_build` to verify compilation and `forge_test` to confirm all tests passed before reporting the step complete. This made the test suite a first-class part of the development loop rather than a post-session check. The 78/78 test pass rate was verifiable within each session rather than deferred.
+
+`anvil_accounts` and `cast_call` were also used in the MCP workflow to verify deployed contract state during development — querying actor registrations and material records directly from the local Anvil node without needing a frontend UI to be running.
+
+---
+
+### Where AI assistance fell short and required human judgment
+
+**Timing fields were never filled in during sessions.** The IA.md template included "Approximate time: [ask Jeronimo to fill in]" fields in every session. They remain empty across most sessions because the timing capture required a human decision at the moment the session ended. AI cannot introspect elapsed wall-clock time from within a session, and the prompts did not include a timing hook. A future project should build timing capture into the session-close prompt explicitly.
+
+**The Shadcn / base-ui mismatch recurred across three sessions.** The distinction between `@radix-ui` and `@base-ui/react` is invisible from component names and import paths alone. The AI repeatedly assumed Radix conventions because they are more prevalent in Shadcn documentation. Human review was required to catch the `asChild` → `render` prop mismatch in Session 19 (three component fixes in one session). The pattern was eventually locked into the Error Pattern Analysis, but it should have been locked into CLAUDE.md as a resolved decision after Session 6 when it first appeared.
+
+**Spec ambiguities in the contract required human resolution.** Several decisions in Session 4 were left to the agent's judgment when the TFM spec was silent: whether `certifyIssuer` should emit an event (no — flagged for future revision), which parent material establishes origin for derived materials (parentIds[0]), and whether `rejectTransfer` is callable by both parties (yes). These were reasonable defaults, but the human (Jeronimo) was the authority on TFM requirements. The agent flagged all ambiguities explicitly, which is the correct behavior — but resolution was deferred rather than resolved immediately, leaving some decisions undocumented in the spec.
+
+**The ActorStatus approval flow was a beyond-spec addition that required architectural judgment.** Session 14 added `ActorStatus` (Pending/Approved/Rejected/Canceled), `approveActor()`, `rejectActor()`, and the full landing page state machine — none of which were in the original TFM spec. The decision to add this was made by Jeronimo based on the TFM requirement that "Admin manages the platform, approves actors." The AI implemented the feature correctly once scoped, but the scoping decision itself (is this in scope for TFM? how far to take the state machine?) was a human judgment call.
+
+---
+
+### Estimated total time saved vs. building without AI
+
+Session 21 (profile page — one of the smaller sessions) estimated 4–5 hours saved for a single feature step. Sessions 4–5 (full contract implementation + 62-test suite) and Sessions 18–20 (materials feature, certificates, traceability graph — ~197 new tests combined) were substantially more complex. Conservative per-session estimates:
+
+| Phase | Sessions | Estimated saving |
+|---|---|---|
+| MCP server (Session 2) | 1 | ~8 hours |
+| Smart contract + tests (Sessions 4–5) | 2 | ~16 hours |
+| Type system + contract layer (Sessions 7–8) | 2 | ~8 hours |
+| MongoDB + sync + API routes (Sessions 10–11) | 2 | ~10 hours |
+| Frontend features (Sessions 12–21) | 10 | ~50 hours |
+| Documentation and agent context (Sessions 1, 3, 17) | 3 | ~4 hours |
+| **Total** | **21** | **~96 hours** |
+
+Total estimated time with AI: approximately 30–40 hours of active work across all sessions. Total estimated time without AI for the same scope (Solidity contract, 78 Forge tests, 11 pages, 14 API routes, Cytoscape graph, MCP server, full type system): approximately 120–140 hours. **Estimated saving: 80–100 hours, or roughly 3× compression.**
+
+The highest-leverage sessions were the ones where AI generated large volumes of structurally correct but domain-specific boilerplate: the 62-test suite (Session 5), the 43-item type system (Session 7), the 57-entry ABI + typed contract bridge (Session 8), and the 58-test traceability graph feature (Session 20). These are tasks where human implementation would require careful, repetitive work — exactly where AI throughput is highest.
+
+---
+
+### What to do differently in a future project
+
+1. **Lock base-ui/Radix composition conventions into the master context file on day one.** The `render` prop vs `asChild` distinction cost rework in three sessions. A single CLAUDE.md decision ("this project uses @base-ui/react; all composition uses `render={}` not `asChild`; Select inputs always use Controller") would have prevented all three.
+
+2. **Scope DECISION 7 (const enum) to all cross-module contexts, not just MongoDB operations.** The decision was written narrowly ("when writing numeric enum values into MongoDB update operations"). The actual rule is broader: "never use const enum references outside the file where they are declared." Stating this at full scope would have caught the Session 20 transformer regression.
+
+3. **Include a timing capture step in the session-close prompt.** Add "record elapsed time for this session" as the final instruction in each agent invocation that touches IA.md. The timing table remains the least complete artifact in the log.
+
+4. **Run a full ABI audit at the start of each development phase.** The two missing getters were caught by ABI-first derivation, but only because type derivation happened to precede the contract audit. Making the audit explicit ("before starting Phase N, diff the ABI against the full function list in CLAUDE.md Section 5") would catch gaps proactively rather than mid-step.
+
+5. **Resolve spec ambiguities in writing before implementation begins.** Session 4's unresolved decisions (certifyIssuer event, origin inheritance from parentIds[0], rejectTransfer callers) were reasonable defaults, but they were not reviewed against the TFM spec before being locked in. A 15-minute spec review session before the contract implementation session would have produced explicit decisions rather than inferred ones.
+
+6. **Use the opusplan workflow more consistently for state machine changes.** Session 14 used Opus for contract planning but Sonnet for the landing page state machine. The state machine had six branches (loading, not connected, unregistered, Pending, Approved, Rejected/Canceled) — architecturally complex enough that Opus planning would have caught the missing `Canceled` branch before implementation rather than during test failure.
+
+7. **Write the timing estimates for "without AI" at project start, not retrospectively.** The "Estimated time without AI" column in the Time Estimates table is blank across all sessions. At project start, a short estimation exercise (based on similar past projects) would make the final comparison meaningful and specific rather than extrapolated at completion.

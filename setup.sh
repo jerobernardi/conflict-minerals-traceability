@@ -171,7 +171,42 @@ if grep -q "PINATA_SECRET_KEY=your_secret_here\|PINATA_SECRET_KEY=$\|PINATA_SECR
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 7. Summary
+# 7. Start the web app
+# ─────────────────────────────────────────────────────────────────────────────
+
+echo ""
+echo "=== Web App ==="
+
+if lsof -ti:3000 >/dev/null 2>&1; then
+  ok "Something already running on port 3000 — skipping npm run dev"
+else
+  if [ ! -d "web/node_modules" ]; then
+    log "node_modules not found — running npm install..."
+    (cd web && npm install --silent)
+    ok "Dependencies installed"
+  fi
+
+  log "Starting Next.js dev server (logging to /tmp/nextjs.log)..."
+  (cd web && npm run dev > /tmp/nextjs.log 2>&1) &
+  NEXTJS_PID=$!
+  echo "  PID: $NEXTJS_PID"
+
+  # Wait up to 20s for the server to be ready
+  for i in $(seq 1 20); do
+    if curl -s http://localhost:3000 >/dev/null 2>&1; then
+      ok "Next.js is ready at http://localhost:3000"
+      break
+    fi
+    if [ "$i" -eq 20 ]; then
+      warn "Next.js did not respond in time. Check /tmp/nextjs.log for details."
+      break
+    fi
+    sleep 1
+  done
+fi
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 8. Summary
 # ─────────────────────────────────────────────────────────────────────────────
 
 echo ""
@@ -181,10 +216,7 @@ echo "  Contract:  $CONTRACT_ADDRESS"
 echo "  RPC:       $RPC_URL"
 echo "  Chain ID:  31337"
 echo ""
-echo "  Start the frontend:"
-echo "    cd web && npm run dev"
-echo ""
-echo "  Then open: http://localhost:3000"
+echo "  Frontend:  http://localhost:3000"
 echo ""
 echo "  MetaMask network:"
 echo "    RPC URL:  http://127.0.0.1:8545"

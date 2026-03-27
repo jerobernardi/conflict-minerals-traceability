@@ -1,93 +1,236 @@
-# conflict-minerals-traceability
+# Electronics Supply Chain Traceability Platform
 
+**TFM 3 — Trazabilidad Industrial y Certificaciones con Blockchain**
+Máster en Blockchain · Solo project by Jeronimo Bernardi
 
+A decentralized platform for tracing conflict minerals through the electronics supply chain. It records the journey of raw materials (cobalt, coltan, tantalum, gold) from extraction through smelting, manufacturing, and final assembly, with on-chain certificate verification at each stage.
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Problem it Solves
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Companies like Apple, Samsung, and Intel are legally required under the **EU Conflict Minerals Regulation (2021/821)** to prove their sourced minerals are conflict-free. Current verification is paper-based, slow, and trivially falsifiable. This platform anchors compliance certificates on-chain so any actor can verify authenticity without trusting a central authority — eliminating the possibility of retroactive document fraud.
 
-## Add your files
+Minerals tracked: **Cobalt · Coltan · Tantalum · Gold**
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+---
 
+## Reference Project
+
+Inspired by [TimberChain](https://github.com/timberchain), a blockchain-based timber supply chain traceability system. This project adapts and extends that concept to the electronics/minerals domain with a significantly broader actor model, certificate lifecycle management, and a graph-based lineage visualizer.
+
+---
+
+## Technologies Used
+
+| Layer | Technology | Version |
+|---|---|---|
+| Smart contracts | Solidity | `^0.8.20` |
+| Contract framework | Foundry (forge + cast + anvil) | latest |
+| Contract standards | OpenZeppelin AccessControl | latest |
+| Frontend runtime | Node.js | v20 |
+| Frontend framework | Next.js (App Router) | 16.x |
+| Language | TypeScript (strict mode) | 5.x |
+| Styling | Tailwind CSS + Shadcn UI | latest |
+| Web3 library | ethers.js | v6 |
+| Wallet | MetaMask (`window.ethereum`) | — |
+| Graph visualization | Cytoscape.js + cytoscape-dagre | latest |
+| Database | MongoDB + Mongoose ODM | latest |
+| IPFS / file storage | Pinata SDK | latest |
+| Local blockchain | Anvil | Chain ID `31337` |
+| Testnet | Sepolia | Chain ID `11155111` |
+| AI integration | MCP server (forge/cast/anvil) | custom |
+
+---
+
+## Architecture
+
+See [`docs/arquitectura.md`](docs/arquitectura.md) for the full architecture diagram including:
+- Smart contract layer and actor/material/certificate data model
+- Next.js App Router structure with React Context state management
+- MongoDB off-chain index via `/api/sync` polling
+- Pinata IPFS integration for certificate PDF storage
+- MCP server wiring Claude Code to the Foundry CLI
+
+Data flow: [`docs/flujo-datos.md`](docs/flujo-datos.md)
+
+---
+
+## Installation & Configuration
+
+### Prerequisites
+
+- Node.js v20
+- [Foundry](https://book.getfoundry.sh/getting-started/installation) (`curl -L https://foundry.paradigm.xyz | bash`)
+- MongoDB running locally on port `27017`
+- MetaMask browser extension
+
+### 1. Clone the repository
+
+```bash
+git clone <repo-url>
+cd conflict-minerals-traceability
 ```
-cd existing_repo
-git remote add origin https://gitlab.codecrypto.academy/jbernardi/conflict-minerals-traceability.git
-git branch -M main
-git push -uf origin main
+
+### 2. Smart contracts
+
+```bash
+cd sc
+forge install
+forge build
+forge test   # 78 tests should pass
 ```
 
-## Integrate with your tools
+### 3. Frontend
 
-* [Set up project integrations](https://gitlab.codecrypto.academy/jbernardi/conflict-minerals-traceability/-/settings/integrations)
+```bash
+cd web
+npm install
+cp .env.local.example .env.local
+# Fill in .env.local — see section below
+```
 
-## Collaborate with your team
+### 4. MCP server
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+cd mcp
+npm install
+npm run build
+```
 
-## Test and Deploy
+### 5. Environment variables (`web/.env.local`)
 
-Use the built-in continuous integration in GitLab.
+```bash
+# Blockchain
+NEXT_PUBLIC_CONTRACT_ADDRESS=0x...        # filled after deploy
+NEXT_PUBLIC_CHAIN_ID=31337
+NEXT_PUBLIC_RPC_URL=http://localhost:8545
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# MongoDB
+MONGODB_URI=mongodb://localhost:27017/electronics-traceability
 
-***
+# Pinata (IPFS)
+PINATA_API_KEY=your_key_here
+PINATA_SECRET_KEY=your_secret_here
+PINATA_GATEWAY=https://gateway.pinata.cloud
 
-# Editing this README
+# Admin
+NEXT_PUBLIC_ADMIN_ADDRESS=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### 6. Start local node and deploy
 
-## Suggestions for a good README
+```bash
+# Terminal 1 — start Anvil
+anvil
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# Terminal 2 — deploy contract
+cd sc
+forge script script/Deploy.s.sol --rpc-url http://localhost:8545 --broadcast
 
-## Name
-Choose a self-explaining name for your project.
+# Copy the deployed address into web/.env.local → NEXT_PUBLIC_CONTRACT_ADDRESS
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+### 7. Start the frontend
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+```bash
+cd web
+npm run dev
+# App available at http://localhost:3000
+```
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Smart Contracts Deployed
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+| Network | Address | Explorer |
+|---|---|---|
+| Sepolia Testnet | `0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a` | `https://sepolia.etherscan.io/address/0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a` |
+| Local (Anvil) | Set at runtime | — |
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+**Contract:** `IndustrialTraceability.sol`
+- 23 public/external functions
+- 14 events
+- 22 custom errors (gas-efficient typed errors)
+- 78 Forge tests passing
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+---
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+## Use Cases
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+### 1. Actor Registration & Approval
+An actor (Extractor, Smelter, Manufacturer, OEM, Distributor, Certifier, or Auditor) registers on-chain. The Admin reviews and approves or rejects the registration. Only approved actors can perform supply chain operations.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### 2. Mineral Batch Creation
+An approved Extractor creates a mineral batch on-chain, recording material type, quantity, origin location, and metadata CID. This creates the root node of the traceability DAG.
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### 3. Process Recording
+Actors record transformation processes (Smelting, Refining, ComponentFabrication, Assembly, QualityCheck) against input materials. Input/output quantities are recorded, with the difference representing waste/merma.
+
+### 4. Material Transfer
+Ownership of a material is transferred between supply chain actors. Each transfer is recorded as an immutable on-chain event.
+
+### 5. Certificate Issuance & Verification
+A Certifier uploads a compliance PDF to IPFS via Pinata, computing its SHA-256 hash. The certificate (type, document hash, IPFS CID, expiry) is recorded on-chain against a material. Any party can verify the certificate without contacting the issuer by recomputing the hash and querying the contract.
+
+---
+
+## Screenshots
+
+Located in the project root:
+
+| File | Description |
+|---|---|
+| `01-dashboard.png` | Main dashboard — supply chain overview |
+| `02-actor-registration.png` | Actor registration form |
+| `02-admin-actor-management.png` | Admin actor approval panel |
+| `03-trace.png` | Cytoscape.js traceability DAG visualization |
+| `05-certification.png` | Certificate issuance and verification flow |
+
+---
+
+## Technical Diagrams
+
+- **Architecture:** [`docs/arquitectura.md`](docs/arquitectura.md) — system layers, component interactions, data flow
+- **Data flow:** [`docs/flujo-datos.md`](docs/flujo-datos.md) — end-to-end lifecycle of a mineral from extraction to OEM assembly with certificate verification
+
+---
+
+## Demo Video
+
+`[PENDING_RECORDING]`
+
+---
+
+## Innovations vs Base Skeleton
+
+| Feature | Description |
+|---|---|
+| **Actor approval flow** | Three-state `ActorStatus` (Pending / Approved / Rejected) with on-chain admin approval gate — beyond a simple role assignment |
+| **MCP server** | Custom MCP server wraps `forge`, `cast`, and `anvil` CLI as MCP tools, enabling Claude Code to compile, test, and deploy contracts programmatically. Required academic deliverable. |
+| **Dual certificate anchoring** | SHA-256 hash of the PDF stored on-chain + IPFS CID via Pinata. Verifiable without trusting any off-chain store. |
+| **Cytoscape.js DAG visualization** | Interactive directed acyclic graph of material ancestry using Cytoscape.js with `dagre` hierarchical layout. Nodes are clickable for detail inspection. |
+| **MongoDB off-chain index** | `/api/sync` polling route uses `contract.queryFilter()` to index all on-chain events into MongoDB, enabling fast queries without scanning the chain at render time. |
+| **22 typed custom errors** | All revert conditions use Solidity custom errors (`error NotAuthorized(address, ActorRole)`) instead of revert strings — lower gas cost, structured error decoding. |
+
+---
+
+## AI Tools Usage
+
+- **Claude (claude.ai + Claude Code):** Primary development agent across all modules — smart contracts, tests, frontend, MCP server, and documentation.
+- **MCP server integration:** The custom MCP server enabled Claude Code to call `forge build`, `forge test`, `cast call`, and `anvil` directly within the IDE context, closing the loop between code generation and contract verification.
+- **Full session log:** See [`IA.md`](IA.md) for per-session breakdowns, error patterns, and time estimates.
+
+---
+
+## Author
+
+**Jeronimo Bernardi**
+TFM 3 — Trazabilidad Industrial y Certificaciones con Blockchain
+Máster en Blockchain
+
+---
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+MIT
