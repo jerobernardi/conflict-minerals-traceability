@@ -70,7 +70,7 @@ export async function GET(): Promise<
     // sync. This ensures events that landed in the same block as the last sync
     // are not skipped. Upsert logic (findOneAndUpdate with upsert:true) makes
     // reprocessing idempotent.
-    const fromBlock = syncState.lastIndexedBlock > 0
+    let fromBlock = syncState.lastIndexedBlock > 0
       ? syncState.lastIndexedBlock
       : 0;
 
@@ -87,14 +87,26 @@ export async function GET(): Promise<
 
     const currentBlock = await provider.getBlockNumber();
 
+    // Detect chain reset (Anvil restart + redeploy): if the last indexed block
+    // is ahead of the current chain head, the chain was wiped. Clear all
+    // indexed data and re-index from genesis so stale documents don't persist.
     if (fromBlock > currentBlock) {
-      return NextResponse.json({
-        data: {
-          synced: 0,
-          lastBlock: currentBlock,
-        },
-        error: null,
+      await Promise.all([
+        MaterialModel.deleteMany({}),
+        ProcessModel.deleteMany({}),
+        CertificateModel.deleteMany({}),
+        ActorModel.deleteMany({}),
+        TransferModel.deleteMany({}),
+        SyncStateModel.deleteMany({ contractAddress: CONTRACT_CONFIG.address }),
+      ]);
+      syncState = await SyncStateModel.create({
+        contractAddress: CONTRACT_CONFIG.address,
+        lastIndexedBlock: 0,
+        lastSyncedAt: new Date(),
+        totalEventsIndexed: 0,
       });
+      // Re-index from genesis after the wipe.
+      fromBlock = 0;
     }
 
     // -----------------------------------------------------------------------
