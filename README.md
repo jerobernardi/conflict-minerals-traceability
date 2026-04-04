@@ -177,7 +177,7 @@ A Certifier uploads a compliance PDF to IPFS via Pinata, computing its SHA-256 h
 
 ## Screenshots
 
-Located in the project root:
+Located in `./docs/assets`:
 
 | File | Description |
 |---|---|
