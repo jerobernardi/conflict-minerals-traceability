@@ -1,7 +1,35 @@
-*/node_modules/
-mcp/dist/
+# Dependencies
+node_modules/
+
+# Environment files and keys
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.key
+
+# Web and MCP build output
+.next/
+dist/
+coverage/
 
 # Foundry
 sc/out/
 sc/cache/
 sc/lib/
+lcov.info
+# Local Anvil deployments
+sc/broadcast/**/31337/
+
+# setup.sh PID files and logs
+.run/
+
+# Local tooling
+.claude/settings.local.json
+.DS_Store
+*.log
+*.zip
+
+# Local pre-publication audit
+PUBLISH_AUDIT.md
