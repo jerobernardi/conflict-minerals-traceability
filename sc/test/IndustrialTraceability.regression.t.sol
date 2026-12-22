@@ -19,7 +19,7 @@ contract IndustrialTraceabilityRegressionTest is Test {
         _register(smelter, IndustrialTraceability.ActorRole.Smelter);
         _register(manufacturer, IndustrialTraceability.ActorRole.Manufacturer);
         vm.prank(extractor);
-        traceability.createMaterial("Cobalt", "Kolwezi Mine", 500, "kg");
+        traceability.createMaterial("Cobalt", "Demo Mine A", 500, "kg");
     }
 
     function _register(address actor, IndustrialTraceability.ActorRole role) internal {

@@ -368,8 +368,8 @@ describe("ActorTable", () => {
   });
 
   it("should render actor name", () => {
-    renderTable([makeMockActor({ name: "Umicore Refinery" })]);
-    expect(screen.getByText("Umicore Refinery")).toBeInTheDocument();
+    renderTable([makeMockActor({ name: "Example Smelter" })]);
+    expect(screen.getByText("Example Smelter")).toBeInTheDocument();
   });
 
   // -------------------------------------------------------------------------

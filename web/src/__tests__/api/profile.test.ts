@@ -69,7 +69,7 @@ const ADDRESS_LOWER = ADDRESS.toLowerCase();
 
 const ACTOR_FIXTURE = {
   actorAddress: ADDRESS_LOWER,
-  name: "Kolwezi Mining Co.",
+  name: "Example Mining Co.",
   role: 1,
   location: "DRC",
   isActive: true,
@@ -237,7 +237,7 @@ describe("GET /api/profile", () => {
 
       expect(body.data.actor).toMatchObject({
         actorAddress: ADDRESS_LOWER,
-        name: "Kolwezi Mining Co.",
+        name: "Example Mining Co.",
         role: 1,
       });
     });

@@ -49,7 +49,7 @@ const CERT_VALID_RMI = {
   id: "1",
   materialId: "1",
   certificateType: 5, // RMI
-  issuer: "RMI",
+  issuer: "Example Certifier",
   issuerAddress: "0xCertifierAddr",
   documentHash: "abc123",
   issuedDate: "1700000000",
@@ -65,7 +65,7 @@ const CERT_REVOKED_ITSCI = {
   id: "2",
   materialId: "1",
   certificateType: 6, // ITSCI
-  issuer: "ITSCI",
+  issuer: "Example Certifier B",
   issuerAddress: "0xCertifierAddr",
   documentHash: "def456",
   issuedDate: "1700000000",

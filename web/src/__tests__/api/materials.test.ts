@@ -72,7 +72,7 @@ const MATERIAL_2 = {
   id: "2",
   creator: "0xSmelterAddr",
   mineralType: "Cobalt",
-  origin: "Umicore Belgium",
+  origin: "Example Smelter, Belgium",
   quantity: "450",
   unit: "kg",
   dateCreated: "1700001000",

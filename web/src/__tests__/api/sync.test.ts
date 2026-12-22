@@ -310,7 +310,7 @@ describe("GET /api/sync", () => {
 
     const rawActor = {
       actorAddress,
-      name: "Kolwezi Mine",
+      name: "Demo Mine A",
       role: 1,
       location: "DRC",
       isActive: true,
@@ -333,7 +333,7 @@ describe("GET /api/sync", () => {
       expect.objectContaining({
         $set: expect.objectContaining({
           actorAddress,
-          name: "Kolwezi Mine",
+          name: "Demo Mine A",
           role: 1,
           isActive: true,
         }),
@@ -408,7 +408,7 @@ describe("GET /api/sync", () => {
 
     const rawCert = {
       certificateType: 5, // RMI
-      issuer: "RMI",
+      issuer: "Example Certifier",
       issuerAddress: "0xCertifierAddr",
       documentHash: "abc123",
       issuedDate: BigInt(1700000000),

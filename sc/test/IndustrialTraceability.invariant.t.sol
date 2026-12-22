@@ -103,7 +103,7 @@ contract TraceabilityHandler is Test {
         traceability.issueCertificate(
             id,
             IndustrialTraceability.CertificateType(typeSeed % 8),
-            "RMI",
+            "Example Certifier",
             "hash",
             "ipfs://cid",
             block.timestamp + bound(lifetime, 1, 365 days)

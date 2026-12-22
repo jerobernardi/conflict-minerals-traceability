@@ -47,7 +47,7 @@ import { GET } from "@/app/api/actors/route";
 
 const ACTOR_EXTRACTOR = {
   actorAddress: "0xExtractorAddr",
-  name: "Kolwezi Mining Co.",
+  name: "Example Mining Co.",
   role: 1, // Extractor
   location: "DRC",
   isActive: true,
@@ -59,9 +59,9 @@ const ACTOR_EXTRACTOR = {
 
 const ACTOR_CERTIFIER = {
   actorAddress: "0xCertifierAddr",
-  name: "RMI",
+  name: "Example Certifier",
   role: 6, // Certifier
-  location: "Washington DC",
+  location: "Boston",
   isActive: true,
   isCertifiedIssuer: true,
   blockNumber: 6,

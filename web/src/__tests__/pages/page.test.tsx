@@ -139,7 +139,7 @@ const mockPendingActorRole = {
   ...mockNoActorRole,
   actor: {
     actorAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    name: "Kolwezi Mining Co.",
+    name: "Example Mining Co.",
     role: 1, // ActorRole.Extractor
     location: "DRC, Congo",
     isActive: false,
@@ -154,7 +154,7 @@ const mockApprovedActorRole = {
   ...mockNoActorRole,
   actor: {
     actorAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    name: "Kolwezi Mining Co.",
+    name: "Example Mining Co.",
     role: 1,
     location: "DRC, Congo",
     isActive: true,
@@ -169,7 +169,7 @@ const mockCanceledActorRole = {
   ...mockNoActorRole,
   actor: {
     actorAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-    name: "Kolwezi Mining Co.",
+    name: "Example Mining Co.",
     role: 1, // ActorRole.Extractor
     location: "DRC, Congo",
     isActive: false,
@@ -308,7 +308,7 @@ describe("HomePage", () => {
     it("should pass actor name to PendingApprovalState", () => {
       render(<HomePage />);
       expect(screen.getByTestId("pending-actor-name")).toHaveTextContent(
-        "Kolwezi Mining Co."
+        "Example Mining Co."
       );
     });
 

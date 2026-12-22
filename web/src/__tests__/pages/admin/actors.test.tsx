@@ -272,12 +272,12 @@ describe("AdminActorsPage", () => {
     it("should show actors after successful fetch", async () => {
       vi.mocked(useWallet).mockReturnValue(mockConnectedWallet);
       vi.mocked(useActorRole).mockReturnValue(mockAdminRole);
-      mockFetchSuccess([makeMockActor({ name: "Kolwezi Mining Co." })]);
+      mockFetchSuccess([makeMockActor({ name: "Example Mining Co." })]);
 
       render(<AdminActorsPage />);
 
       await waitFor(() => {
-        expect(screen.getByText("Kolwezi Mining Co.")).toBeInTheDocument();
+        expect(screen.getByText("Example Mining Co.")).toBeInTheDocument();
       });
     });
 

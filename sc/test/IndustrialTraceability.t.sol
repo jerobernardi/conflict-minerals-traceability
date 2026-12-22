@@ -33,7 +33,9 @@ contract IndustrialTraceabilityTest is Test {
         traceability.registerActor("DRC Mine Extractor", IndustrialTraceability.ActorRole.Extractor, "Kolwezi, DRC");
 
         vm.prank(smelter);
-        traceability.registerActor("Umicore Smelter", IndustrialTraceability.ActorRole.Smelter, "Hoboken, Belgium");
+        traceability.registerActor(
+            "Example Smelting Works", IndustrialTraceability.ActorRole.Smelter, "Antwerp, Belgium"
+        );
 
         vm.prank(manufacturer);
         traceability.registerActor(
@@ -41,13 +43,13 @@ contract IndustrialTraceabilityTest is Test {
         );
 
         vm.prank(oem);
-        traceability.registerActor("Electronics OEM", IndustrialTraceability.ActorRole.OEM, "Cupertino, USA");
+        traceability.registerActor("Electronics OEM", IndustrialTraceability.ActorRole.OEM, "Austin, USA");
 
         vm.prank(certifier);
-        traceability.registerActor("RMI Certifier", IndustrialTraceability.ActorRole.Certifier, "Washington DC, USA");
+        traceability.registerActor("Example Certifier", IndustrialTraceability.ActorRole.Certifier, "Boston, USA");
 
         vm.prank(auditor);
-        traceability.registerActor("ITSCI Auditor", IndustrialTraceability.ActorRole.Auditor, "London, UK");
+        traceability.registerActor("Example Auditor", IndustrialTraceability.ActorRole.Auditor, "London, UK");
 
         // Admin approves all test actors (required since the approval flow was added)
         vm.startPrank(admin);
@@ -64,7 +66,7 @@ contract IndustrialTraceabilityTest is Test {
 
         // Baseline Material #1: cobalt batch created by extractor
         vm.prank(extractor);
-        traceability.createMaterial("Cobalt", "Kolwezi Mine", 500, "kg");
+        traceability.createMaterial("Cobalt", "Demo Mine A", 500, "kg");
     }
 
     // =========================================================================
@@ -162,7 +164,7 @@ contract IndustrialTraceabilityTest is Test {
 
         vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.ActorNotActive.selector, extractor));
         vm.prank(extractor);
-        traceability.createMaterial("Cobalt", "Kolwezi Mine", 100, "kg");
+        traceability.createMaterial("Cobalt", "Demo Mine A", 100, "kg");
     }
 
     // =========================================================================
@@ -353,14 +355,14 @@ contract IndustrialTraceabilityTest is Test {
     function test_CreateMaterial_StoresAllFields() public {
         uint256 tsBeforeCreate = block.timestamp;
         vm.prank(extractor);
-        uint256 materialId = traceability.createMaterial("Gold", "Kibali Mine", 250, "kg");
+        uint256 materialId = traceability.createMaterial("Gold", "Demo Mine D", 250, "kg");
 
         IndustrialTraceability.Material memory mat = traceability.getMaterial(materialId);
 
         assertEq(mat.id, materialId, "id mismatch");
         assertEq(mat.creator, extractor, "creator mismatch");
         assertEq(mat.mineralType, "Gold", "mineralType mismatch");
-        assertEq(mat.origin, "Kibali Mine", "origin mismatch");
+        assertEq(mat.origin, "Demo Mine D", "origin mismatch");
         assertEq(mat.quantity, 250, "quantity mismatch");
         assertEq(mat.unit, "kg", "unit mismatch");
         assertGe(mat.dateCreated, tsBeforeCreate, "dateCreated should be >= tsBeforeCreate");
@@ -372,9 +374,9 @@ contract IndustrialTraceabilityTest is Test {
 
     function test_CreateMaterial_EmitsMaterialCreated() public {
         vm.expectEmit(true, true, false, true);
-        emit IndustrialTraceability.MaterialCreated(2, extractor, "Coltan", "Rubaya Mine");
+        emit IndustrialTraceability.MaterialCreated(2, extractor, "Coltan", "Demo Mine E");
         vm.prank(extractor);
-        traceability.createMaterial("Coltan", "Rubaya Mine", 300, "kg");
+        traceability.createMaterial("Coltan", "Demo Mine E", 300, "kg");
     }
 
     function test_CreateMaterial_OwnerIsCreator() public {
@@ -460,7 +462,7 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(smelter);
         uint256 derivedId = traceability.createDerivedMaterial("Cobalt", parents, 450, "kg");
 
-        // Parent #1 origin is "Kolwezi Mine" (set in setUp)
+        // Parent #1 origin is "Demo Mine A" (set in setUp)
         IndustrialTraceability.Material memory parentMat = traceability.getMaterial(1);
         IndustrialTraceability.Material memory derivedMat = traceability.getMaterial(derivedId);
         assertEq(derivedMat.origin, parentMat.origin, "derived material should inherit origin from primary parent");
@@ -547,7 +549,7 @@ contract IndustrialTraceabilityTest is Test {
     function test_RevertWhen_NonOwnerRecordsProcess() public {
         vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotMaterialOwner.selector, smelter, 1));
         vm.prank(smelter);
-        traceability.recordProcess(1, "Smelting", "Hoboken Plant", 500, 450, "{}");
+        traceability.recordProcess(1, "Smelting", "Antwerp Plant", 500, 450, "{}");
     }
 
     function test_RevertWhen_RecordProcess_NonExistentMaterial() public {
@@ -744,7 +746,7 @@ contract IndustrialTraceabilityTest is Test {
         certId = traceability.issueCertificate(
             materialId,
             IndustrialTraceability.CertificateType.Origin,
-            "RMI",
+            "Example Certifier",
             "0xabc123documenthash",
             "ipfs://QmTestCID",
             block.timestamp + 365 days
@@ -757,7 +759,12 @@ contract IndustrialTraceabilityTest is Test {
 
         vm.prank(certifier);
         uint256 certId = traceability.issueCertificate(
-            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xdeadbeef", "ipfs://QmSomeCID", expiryDate
+            1,
+            IndustrialTraceability.CertificateType.Origin,
+            "Example Certifier",
+            "0xdeadbeef",
+            "ipfs://QmSomeCID",
+            expiryDate
         );
 
         IndustrialTraceability.Certificate[] memory certs = traceability.getMaterialCertificates(1);
@@ -769,7 +776,7 @@ contract IndustrialTraceabilityTest is Test {
         assertEq(
             uint256(c.certificateType), uint256(IndustrialTraceability.CertificateType.Origin), "certType mismatch"
         );
-        assertEq(c.issuer, "RMI", "issuer mismatch");
+        assertEq(c.issuer, "Example Certifier", "issuer mismatch");
         assertEq(c.issuerAddress, certifier, "issuerAddress mismatch");
         assertEq(c.documentHash, "0xdeadbeef", "documentHash mismatch");
         assertGe(c.issuedDate, tsBeforeIssue, "issuedDate should be >= tsBeforeIssue");
@@ -785,7 +792,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.issueCertificate(
             1,
             IndustrialTraceability.CertificateType.Origin,
-            "RMI",
+            "Example Certifier",
             "0xhash",
             "ipfs://QmCID",
             block.timestamp + 365 days
@@ -820,7 +827,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 expiryDate = block.timestamp + 365 days;
         vm.prank(certifier);
         uint256 certId = traceability.issueCertificate(
-            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xhash", "ipfs://QmCID", expiryDate
+            1, IndustrialTraceability.CertificateType.Origin, "Example Certifier", "0xhash", "ipfs://QmCID", expiryDate
         );
 
         // Warp past expiry
@@ -835,7 +842,12 @@ contract IndustrialTraceabilityTest is Test {
         _issueOriginCertificate(1);
         vm.prank(certifier);
         traceability.issueCertificate(
-            1, IndustrialTraceability.CertificateType.RMI, "RMI", "0xhash2", "ipfs://QmCID2", block.timestamp + 200 days
+            1,
+            IndustrialTraceability.CertificateType.RMI,
+            "Example Certifier",
+            "0xhash2",
+            "ipfs://QmCID2",
+            block.timestamp + 200 days
         );
 
         IndustrialTraceability.Certificate[] memory certs = traceability.getMaterialCertificates(1);
@@ -857,7 +869,12 @@ contract IndustrialTraceabilityTest is Test {
         uint256 expiryDate = block.timestamp + 365 days;
         vm.prank(certifier);
         uint256 certId = traceability.issueCertificate(
-            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xgetcerthash", "ipfs://QmGetCertCID", expiryDate
+            1,
+            IndustrialTraceability.CertificateType.Origin,
+            "Example Certifier",
+            "0xgetcerthash",
+            "ipfs://QmGetCertCID",
+            expiryDate
         );
 
         // Act: retrieve the certificate directly by its ID.
@@ -871,7 +888,7 @@ contract IndustrialTraceabilityTest is Test {
             uint256(IndustrialTraceability.CertificateType.Origin),
             "certificateType mismatch"
         );
-        assertEq(c.issuer, "RMI", "issuer mismatch");
+        assertEq(c.issuer, "Example Certifier", "issuer mismatch");
         assertEq(c.issuerAddress, certifier, "issuerAddress mismatch");
         assertEq(c.documentHash, "0xgetcerthash", "documentHash mismatch");
         assertEq(c.expiryDate, expiryDate, "expiryDate mismatch");
@@ -895,7 +912,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.issueCertificate(
             1,
             IndustrialTraceability.CertificateType.Origin,
-            "RMI",
+            "Example Certifier",
             "0xhash",
             "ipfs://QmCID",
             block.timestamp + 365 days
@@ -908,7 +925,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.issueCertificate(
             9999,
             IndustrialTraceability.CertificateType.Origin,
-            "RMI",
+            "Example Certifier",
             "0xhash",
             "ipfs://QmCID",
             block.timestamp + 365 days
@@ -987,7 +1004,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 expiryDate = block.timestamp + 365 days;
         vm.prank(certifier);
         traceability.issueCertificate(
-            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xhash", "ipfs://QmCID", expiryDate
+            1, IndustrialTraceability.CertificateType.Origin, "Example Certifier", "0xhash", "ipfs://QmCID", expiryDate
         );
 
         vm.warp(expiryDate + 1);
@@ -1038,7 +1055,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 rmiCertId = traceability.issueCertificate(
             1,
             IndustrialTraceability.CertificateType.RMI,
-            "RMI",
+            "Example Certifier",
             "0xrmihash",
             "ipfs://QmRMICID",
             block.timestamp + 365 days
@@ -1072,13 +1089,13 @@ contract IndustrialTraceabilityTest is Test {
             IndustrialTraceability.Material memory m2mat = traceability.getMaterial(_sc_m2);
             assertEq(m2mat.parentIds.length, 1, "Material #2 should have one parent");
             assertEq(m2mat.parentIds[0], 1, "Material #2 parent should be #1");
-            assertEq(m2mat.origin, "Kolwezi Mine", "Material #2 should inherit origin from #1");
+            assertEq(m2mat.origin, "Demo Mine A", "Material #2 should inherit origin from #1");
         }
 
         // Step 6 — Smelter records smelting process on Material #2
         vm.prank(smelter);
         _sc_processId =
-            traceability.recordProcess(_sc_m2, "Smelting", "Hoboken Plant", 450, 420, '{"temperature":"1200C"}');
+            traceability.recordProcess(_sc_m2, "Smelting", "Antwerp Plant", 450, 420, '{"temperature":"1200C"}');
 
         {
             IndustrialTraceability.Process[] memory procs = traceability.getMaterialProcesses(_sc_m2);
@@ -1105,7 +1122,7 @@ contract IndustrialTraceabilityTest is Test {
         _sc_cfCertId = traceability.issueCertificate(
             _sc_m3,
             IndustrialTraceability.CertificateType.ConflictFree,
-            "RMI",
+            "Example Certifier",
             "0xcfhash",
             "ipfs://QmCFCID",
             block.timestamp + 365 days
@@ -1155,7 +1172,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.issueCertificate(
             _sc_m2,
             IndustrialTraceability.CertificateType.Origin,
-            "RMI",
+            "Example Certifier",
             "0xm2originhash",
             "ipfs://QmM2OriginCID",
             block.timestamp + 365 days
@@ -1165,7 +1182,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.issueCertificate(
             _sc_m3,
             IndustrialTraceability.CertificateType.Origin,
-            "RMI",
+            "Example Certifier",
             "0xm3originhash",
             "ipfs://QmM3OriginCID",
             block.timestamp + 365 days

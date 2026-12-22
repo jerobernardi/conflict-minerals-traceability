@@ -62,7 +62,7 @@ function makeSerializedGraph(
         materialId,
         // CertificateType.Origin = 0
         certificateType: 0,
-        issuer: "RMI Certifier",
+        issuer: "Example Certifier",
         issuerAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
         documentHash: "0xabc123",
         issuedDate: "1700000000",

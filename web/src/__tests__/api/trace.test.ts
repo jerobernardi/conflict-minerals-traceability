@@ -85,7 +85,7 @@ const REFINED_LOT: IMaterial = {
   id: BigInt(2),
   creator: "0xSmelterAddr",
   mineralType: "Cobalt",
-  origin: "Umicore, Belgium",
+  origin: "Example Smelter, Belgium",
   quantity: BigInt(480),
   unit: "kg",
   dateCreated: BigInt(1700010000),
@@ -113,7 +113,7 @@ const CONFLICT_FREE_CERT: ICertificate = {
   id: BigInt(10),
   materialId: BigInt(1),
   certificateType: 7,  // CertificateType.ConflictFree
-  issuer: "RMI",
+  issuer: "Example Certifier",
   issuerAddress: "0xCertifierAddr",
   documentHash: "abc123deadbeef",
   issuedDate: BigInt(1700000100),
@@ -220,7 +220,7 @@ describe("GET /api/trace/[materialId] — 200 valid response", () => {
 
     expect(body.data.certificates).toHaveLength(1);
     expect(body.data.certificates[0].id).toBe("10");
-    expect(body.data.certificates[0].issuer).toBe("RMI");
+    expect(body.data.certificates[0].issuer).toBe("Example Certifier");
     expect(body.data.certificates[0].ipfsCID).toBe("ipfs://QmTestCID");
   });
 });
@@ -287,7 +287,7 @@ describe("GET /api/trace/[materialId] — nodes and edges", () => {
       ...RAW_EXTRACTION,
       id: BigInt(11),
       mineralType: "Tantalum",
-      origin: "Manono, DRC",
+      origin: "Demo Mine C, DRC",
       parentIds: [],
     };
     const DERIVED: IMaterial = {

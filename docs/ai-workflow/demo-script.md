@@ -44,7 +44,7 @@ Then open `http://localhost:3000` once to trigger the MongoDB sync.
 | # | Entity | Detail |
 |---|---|---|
 | 5 | Actors | All registered and approved |
-| 1 | Material #1 | Cobalt Ore Batch — 500 kg — Kolwezi Mine, DRC |
+| 1 | Material #1 | Cobalt Ore Batch — 500 kg — Demo Mine A, DRC |
 | 2 | Material #2 | Refined Cobalt Lot — 480 kg — derived from #1 |
 | 3 | Material #3 | Battery Cell Array — 1,200 units — derived from #2 |
 | 1 | Transfer #1 | Material #1: Extractor → Smelter — **Accepted** |
@@ -79,7 +79,7 @@ Start : Manufacturer
 > easy to fake, impossible to audit. This platform anchors the entire supply chain on-chain,
 > from a mine in the DRC to a finished product."*
 
-**On screen:** `localhost:3000`, wallet connected as **Manufacturer** (CATL Battery Technologies), dashboard visible with seeded stats.
+**On screen:** `localhost:3000`, wallet connected as **Manufacturer** (Example Battery Cells), dashboard visible with seeded stats.
 
 ---
 
@@ -106,7 +106,7 @@ Start : Manufacturer
 1. Click into **Material #2** (Refined Cobalt) → **Trace** tab
 2. Cytoscape graph renders: Cobalt Ore #1 → Refined Cobalt #2
 3. Click the **Cobalt Ore node** — tooltip: extractor address, 500 kg, ConflictFree certificate badge
-4. Click the **Refined Cobalt node** — Smelter address, Olen Belgium, 480 kg, Origin certificate badge
+4. Click the **Refined Cobalt node** — Smelter address, Antwerp, Belgium, 480 kg, Origin certificate badge
 
 > *"Every node is a material, every edge is a transfer or derivation — signed by the actor's Ethereum wallet.
 > Click any node and you see who handled it, when, and where."*
@@ -122,7 +122,7 @@ Start : Manufacturer
 1. Wallet connects — dashboard shows "Not registered" prompt
 2. Navigate to registration form
 3. Fill in:
-   - Name: `Arrow Electronics`
+   - Name: `Example Distribution`
    - Role: `Distributor`
    - Location: `Amsterdam, Netherlands`
 4. Submit → MetaMask pops → confirm
@@ -137,17 +137,17 @@ Start : Manufacturer
 **Switch to: Admin** (`0xf39F...`)
 
 1. Navigate to **Admin → Actor Management**
-2. Arrow Electronics visible in the **Pending** list
+2. Example Distribution visible in the **Pending** list
 3. Click **Approve** → confirm transaction
 4. Toast: *"Actor approved"*
 
-> *"One admin signature. Arrow Electronics is now active and can participate in the supply chain."*
+> *"One admin signature. Example Distribution is now active and can participate in the supply chain."*
 
 ---
 
 ## [2:15–2:45] — OEM Accepts Transfer + Creates Assembly
 
-> *"Back to the OEM — Helix Electronics. They have a pending transfer waiting: 1,200 battery cells from CATL."*
+> *"Back to the OEM — Example Electronics. They have a pending transfer waiting: 1,200 battery cells from the Manufacturer."*
 
 **Switch to: OEM** (`0x15d3...`)
 
@@ -160,19 +160,19 @@ Start : Manufacturer
    - Quantity: `400` / unit: `units`
 5. Submit → confirm → Material #4 created
 
-> *"Material #4 is the final assembly — 400 iPhone battery modules — and it inherits provenance from everything below it."*
+> *"Material #4 is the final assembly — 400 phone battery modules — and it inherits provenance from everything below it."*
 
 ---
 
 ## [2:45–3:15] — Certificate Issuance
 
-> *"Now RMI Compliance issues the ConflictFree certificate on the assembled product."*
+> *"Now Example Certification Body issues the ConflictFree certificate on the assembled product."*
 
 **Switch to: Certifier** (`0x9965...`)
 
 1. Navigate to **Certificates → Issue Certificate**
 2. Fill in:
-   - Material: **#4 (iPhone Battery Module)**
+   - Material: **#4 (Phone Battery Module)**
    - Type: `ConflictFree`
    - Upload a sample PDF
 3. Submit → IPFS upload + transaction confirm → toast: *"Certificate issued"*
@@ -191,10 +191,10 @@ Start : Manufacturer
 
 1. Navigate to **Material #4** → **Trace** tab
 2. Cytoscape graph renders — 4 nodes, 3 edges:
-   - Kolwezi Mine → **Cobalt Ore #1** → **Refined Cobalt #2** → **Battery Cells #3** → **iPhone Module #4**
+   - Demo Mine A → **Cobalt Ore #1** → **Refined Cobalt #2** → **Battery Cells #3** → **Phone Module #4**
 3. Pan slowly across the graph — pause on each node
 4. Click **Cobalt Ore #1**: actor address, 500 kg, ConflictFree ✓
-5. Click **iPhone Module #4**: OEM address, Shenzhen, ConflictFree ✓
+5. Click **Phone Module #4**: OEM address, Shenzhen, ConflictFree ✓
 
 > *"From a mine in the Democratic Republic of Congo to a phone battery module —
 > every gram accounted for, every handoff cryptographically signed.
@@ -209,10 +209,10 @@ Start : Manufacturer
 **Switch to: Admin** (`0xf39F...`)
 
 1. Navigate to **Admin → Actors**
-2. Table shows 6 approved actors — including Arrow Electronics from the live demo
+2. Table shows 6 approved actors — including Example Distribution from the live demo
 3. Point to Certifier row — `Certified Issuer: ✓`
 
-> *"Arrow Electronics just joined — you saw that happen live, two minutes ago."*
+> *"Example Distribution just joined — you saw that happen live, two minutes ago."*
 
 ---
 

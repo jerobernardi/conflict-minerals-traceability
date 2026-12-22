@@ -78,7 +78,7 @@ function makeCertificate(materialId: bigint, id: bigint = BigInt(1)): ICertifica
     materialId,
     // CertificateType.Origin = 0  (DECISION 7)
     certificateType: 0 as ICertificate["certificateType"],
-    issuer: "RMI",
+    issuer: "Example Certifier",
     issuerAddress: "0xabc",
     documentHash: "abc123",
     issuedDate: BigInt(1000),

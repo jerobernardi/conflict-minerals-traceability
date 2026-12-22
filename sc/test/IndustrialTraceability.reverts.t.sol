@@ -22,7 +22,7 @@ contract IndustrialTraceabilityRevertsTest is Test {
         traceability.approveActor(certifier);
         traceability.certifyIssuer(certifier);
         vm.prank(extractor);
-        traceability.createMaterial("Cobalt", "Kolwezi Mine", 500, "kg");
+        traceability.createMaterial("Cobalt", "Demo Mine A", 500, "kg");
     }
 
     function _register(address actor, IndustrialTraceability.ActorRole role) internal {
@@ -132,12 +132,12 @@ contract IndustrialTraceabilityRevertsTest is Test {
     function test_RevertWhen_IssueCertificate_CallerIsNotAnActiveActor() public {
         _expect(IndustrialTraceability.ActorNotFound.selector, stranger);
         vm.prank(stranger);
-        _issue("RMI", "hash", "ipfs://cid", block.timestamp + 1);
+        _issue("Example Certifier", "hash", "ipfs://cid", block.timestamp + 1);
 
         traceability.deactivateActor(certifier);
         _expect(IndustrialTraceability.ActorNotActive.selector, certifier);
         vm.prank(certifier);
-        _issue("RMI", "hash", "ipfs://cid", block.timestamp + 1);
+        _issue("Example Certifier", "hash", "ipfs://cid", block.timestamp + 1);
     }
 
     function test_RevertWhen_CertificateInputIsInvalid() public {
@@ -145,17 +145,17 @@ contract IndustrialTraceabilityRevertsTest is Test {
         _expectEmpty("issuer");
         _issue("", "hash", "ipfs://cid", block.timestamp + 1);
         _expectEmpty("documentHash");
-        _issue("RMI", "", "ipfs://cid", block.timestamp + 1);
+        _issue("Example Certifier", "", "ipfs://cid", block.timestamp + 1);
         _expectEmpty("ipfsCID");
-        _issue("RMI", "hash", "", block.timestamp + 1);
+        _issue("Example Certifier", "hash", "", block.timestamp + 1);
         vm.expectRevert(
             abi.encodeWithSelector(IndustrialTraceability.ExpiryNotInFuture.selector, block.timestamp, block.timestamp)
         );
-        _issue("RMI", "hash", "ipfs://cid", block.timestamp);
+        _issue("Example Certifier", "hash", "ipfs://cid", block.timestamp);
 
         _expect(IndustrialTraceability.CertificateNotFound.selector, 1);
         traceability.revokeCertificate(1, "reason");
-        _issue("RMI", "hash", "ipfs://cid", block.timestamp + 1);
+        _issue("Example Certifier", "hash", "ipfs://cid", block.timestamp + 1);
         _expectEmpty("reason");
         traceability.revokeCertificate(1, "");
         vm.stopPrank();

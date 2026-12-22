@@ -175,7 +175,7 @@ export function ActorRegistrationForm({ onSuccess }: ActorRegistrationFormProps)
             <Input
               id="actor-name"
               type="text"
-              placeholder="e.g. Kolwezi Mining Co."
+              placeholder="e.g. Example Mining Co."
               aria-invalid={errors.name ? "true" : undefined}
               {...register("name")}
             />

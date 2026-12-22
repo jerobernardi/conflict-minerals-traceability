@@ -31,7 +31,7 @@ function makeProfileResponse(address = ADDRESS): ProfileResponse {
   return {
     actor: {
       actorAddress: address.toLowerCase(),
-      name: "Kolwezi Mining Co.",
+      name: "Example Mining Co.",
       role: 1,
       location: "DRC",
       isActive: true,
@@ -239,7 +239,7 @@ describe("useProfile", () => {
         expect(result.current.data).not.toBeNull();
       });
 
-      expect(result.current.data?.actor?.name).toBe("Kolwezi Mining Co.");
+      expect(result.current.data?.actor?.name).toBe("Example Mining Co.");
       expect(result.current.data?.ownedMaterials).toHaveLength(1);
       expect(result.current.data?.totalCertificates).toBe(3);
       expect(result.current.data?.totalProcesses).toBe(5);

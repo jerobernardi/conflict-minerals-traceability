@@ -137,7 +137,7 @@ OEM_ADDR="0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"
 # Index 5 — Certifier
 CERTIFIER_KEY="0x8b3a350cf5c34c9194ca85829a2df0ec3153be0318b5e2d3348e872092edffba"
 CERTIFIER_ADDR="0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
-# Index 6 — Distributor (included in seed — Arrow Electronics)
+# Index 6 — Distributor (included in seed — Example Distribution)
 DISTRIBUTOR_KEY="0x92db14e403b83dfe3df233f83dfa3a0d7096f21ca9b0d6d6b8d88b2b4ec1564e"
 DISTRIBUTOR_ADDR="0x976EA74026E726554dB657fA54763abd0C3a0aa9"
 # Index 7 — Auditor (NOT seeded — registered live during demo to show actor approval flow)
@@ -162,40 +162,40 @@ csend() {
 
 step "STEP 1/10 — Register actors (6)"
 
-log "Registering Extractor: Congo Cobalt Mining Co. (Kolwezi, DRC)..."
+log "Registering Extractor: Example Mining Co. (Kolwezi, DRC)..."
 csend "$EXTRACTOR_KEY" \
   "registerActor(string,uint8,string)" \
-  "Congo Cobalt Mining Co." 1 "Kolwezi, DRC"
+  "Example Mining Co." 1 "Kolwezi, DRC"
 ok "Extractor registered"
 
-log "Registering Smelter: Umicore Refining (Olen, Belgium)..."
+log "Registering Smelter: Example Smelting Works (Antwerp, Belgium)..."
 csend "$SMELTER_KEY" \
   "registerActor(string,uint8,string)" \
-  "Umicore Refining" 2 "Olen, Belgium"
+  "Example Smelting Works" 2 "Antwerp, Belgium"
 ok "Smelter registered"
 
-log "Registering Manufacturer: CATL Battery Technologies (Ningde, China)..."
+log "Registering Manufacturer: Example Battery Cells (Shanghai, China)..."
 csend "$MANUFACTURER_KEY" \
   "registerActor(string,uint8,string)" \
-  "CATL Battery Technologies" 3 "Ningde, China"
+  "Example Battery Cells" 3 "Shanghai, China"
 ok "Manufacturer registered"
 
-log "Registering OEM: Helix Electronics (Shenzhen, China)..."
+log "Registering OEM: Example Electronics (Shenzhen, China)..."
 csend "$OEM_KEY" \
   "registerActor(string,uint8,string)" \
-  "Helix Electronics" 4 "Shenzhen, China"
+  "Example Electronics" 4 "Shenzhen, China"
 ok "OEM registered"
 
-log "Registering Distributor: Arrow Electronics (Phoenix, AZ, USA)..."
+log "Registering Distributor: Example Distribution (Phoenix, AZ, USA)..."
 csend "$DISTRIBUTOR_KEY" \
   "registerActor(string,uint8,string)" \
-  "Arrow Electronics" 5 "Phoenix, AZ, USA"
+  "Example Distribution" 5 "Phoenix, AZ, USA"
 ok "Distributor registered"
 
-log "Registering Certifier: RMI Compliance Services (Washington DC, USA)..."
+log "Registering Certifier: Example Certification Body (Boston, USA)..."
 csend "$CERTIFIER_KEY" \
   "registerActor(string,uint8,string)" \
-  "RMI Compliance Services" 6 "Washington DC, USA"
+  "Example Certification Body" 6 "Boston, USA"
 ok "Certifier registered"
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -216,31 +216,31 @@ ok "Certifier certified as issuer — can now issue on-chain certificates"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 3/10 — Cobalt Ore extractions (#1 and #2) + transfers to Smelter
-# Week 1 of platform: two cobalt batches extracted and shipped to Umicore
+# Week 1 of platform: two cobalt batches extracted and shipped to the Smelter
 # ─────────────────────────────────────────────────────────────────────────────
 
 step "STEP 3/10 — Cobalt Ore extractions (Materials #1 and #2) + transfers to Smelter"
 
-# Material #1 — Cobalt Ore Batch A (Kolwezi Mine, Shaft 3)
-log "Creating Material #1: 500 kg Cobalt Ore Batch A — Kolwezi Mine Shaft 3..."
+# Material #1 — Cobalt Ore Batch A (Demo Mine A, Shaft 3)
+log "Creating Material #1: 500 kg Cobalt Ore Batch A — Demo Mine A, Shaft 3..."
 csend "$EXTRACTOR_KEY" \
   "createMaterial(string,string,uint256,string)" \
-  "Cobalt" "Kolwezi Mine, DRC" 500 "kg"
+  "Cobalt" "Demo Mine A, DRC" 500 "kg"
 csend "$EXTRACTOR_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  1 "Extraction" "Kolwezi Mine Shaft 3, DRC" 500 500 \
-  '{"depth_m":120,"method":"semi-mechanized","workers":24,"shift":"morning","batch":"KOL-2026-01","date":"2026-02-03"}'
+  1 "Extraction" "Demo Mine A, Shaft 3, DRC" 500 500 \
+  '{"depth_m":120,"method":"semi-mechanized","workers":24,"shift":"morning","batch":"DMA-2026-01","date":"2026-02-03"}'
 ok "Material #1 created + Extraction process recorded (Process #1)"
 
-# Material #2 — Cobalt Ore Batch B (Tenke Fungurume Mine)
-log "Creating Material #2: 280 kg Cobalt Ore Batch B — Tenke Fungurume Mine..."
+# Material #2 — Cobalt Ore Batch B (Demo Mine B)
+log "Creating Material #2: 280 kg Cobalt Ore Batch B — Demo Mine B..."
 csend "$EXTRACTOR_KEY" \
   "createMaterial(string,string,uint256,string)" \
-  "Cobalt" "Tenke Fungurume Mine, DRC" 280 "kg"
+  "Cobalt" "Demo Mine B, DRC" 280 "kg"
 csend "$EXTRACTOR_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  2 "Extraction" "Tenke Fungurume Mine, DRC" 280 280 \
-  '{"depth_m":95,"method":"open-pit","workers":18,"shift":"afternoon","batch":"TFK-2026-02","date":"2026-02-10"}'
+  2 "Extraction" "Demo Mine B, DRC" 280 280 \
+  '{"depth_m":95,"method":"open-pit","workers":18,"shift":"afternoon","batch":"DMB-2026-02","date":"2026-02-10"}'
 ok "Material #2 created + Extraction process recorded (Process #2)"
 
 # Transfer #1 — Cobalt Ore Batch A → Smelter [ACCEPTED]
@@ -259,7 +259,7 @@ ok "Transfer #2 accepted — Smelter now custodian of Material #2 (Cobalt Ore Ba
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 4/10 — Smelter merges both cobalt batches into Refined Cobalt Lot (#3)
-# Week 2: Umicore smelts batches A+B into a single refined lot, ships to CATL
+# Week 2: the Smelter smelts batches A+B into a single refined lot, ships to the Manufacturer
 # ─────────────────────────────────────────────────────────────────────────────
 
 step "STEP 4/10 — Material #3: Refined Cobalt Lot (Smelter, merged from #1 + #2)"
@@ -271,8 +271,8 @@ csend "$SMELTER_KEY" \
   "Cobalt" "[1,2]" 750 "kg"
 csend "$SMELTER_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  3 "Smelting" "Umicore Refinery EAF-3, Olen" 780 750 \
-  '{"purity_pct":"99.8","temp_c":1495,"furnace":"EAF-3","duration_h":8,"lot":"UMI-2026-041","date":"2026-02-14"}'
+  3 "Smelting" "Example Smelter EAF-3, Antwerp" 780 750 \
+  '{"purity_pct":"99.8","temp_c":1495,"furnace":"EAF-3","duration_h":8,"lot":"ESW-2026-041","date":"2026-02-14"}'
 ok "Material #3 created + Smelting process recorded (Process #3)"
 
 # Transfer #3 — Refined Cobalt → Manufacturer [ACCEPTED]
@@ -284,7 +284,7 @@ ok "Transfer #3 accepted — Manufacturer now custodian of Material #3 (Refined 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 5/10 — Manufacturer fabricates Battery Cell Array (#4) from Refined Cobalt
-# Week 2: CATL produces 2000 NMC-811 cylindrical battery cells, ships to OEM
+# Week 2: the Manufacturer produces 2000 NMC-811 cylindrical battery cells, ships to OEM
 # ─────────────────────────────────────────────────────────────────────────────
 
 step "STEP 5/10 — Material #4: Battery Cell Array (Manufacturer, derived from #3)"
@@ -295,8 +295,8 @@ csend "$MANUFACTURER_KEY" \
   "Cobalt" "[3]" 2000 "units"
 csend "$MANUFACTURER_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  4 "ComponentFabrication" "CATL Plant B, Ningde" 2000 2000 \
-  '{"capacity_mah":5000,"chemistry":"NMC-811","form_factor":"21700","yield_pct":97,"batch":"CATL-2026-B01","date":"2026-02-20"}'
+  4 "ComponentFabrication" "Example Battery Plant B, Shanghai" 2000 2000 \
+  '{"capacity_mah":5000,"chemistry":"NMC-811","form_factor":"21700","yield_pct":97,"batch":"EBC-2026-B01","date":"2026-02-20"}'
 ok "Material #4 created + ComponentFabrication process recorded (Process #4)"
 
 # Transfer #4 — Battery Cells → OEM [ACCEPTED]
@@ -308,7 +308,7 @@ ok "Transfer #4 accepted — OEM now custodian of Material #4 (Battery Cell Arra
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 6/10 — OEM assembles EV Battery Pack (#5) + delivers to Distributor
-# Week 3: Helix Electronics assembles packs, Arrow Electronics takes delivery
+# Week 3: Example Electronics assembles packs, Example Distribution takes delivery
 # MaterialStatus.Delivered = 5
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -320,8 +320,8 @@ csend "$OEM_KEY" \
   "Cobalt" "[4]" 150 "units"
 csend "$OEM_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  5 "Assembly" "Helix Electronics Plant 2, Shenzhen" 150 150 \
-  '{"model":"HX-EV-48V-200Ah","cells_per_pack":96,"bms":"CAN2.0","ip_rating":"IP67","batch":"HX-2026-P01","date":"2026-02-28"}'
+  5 "Assembly" "Example Electronics Plant 2, Shenzhen" 150 150 \
+  '{"model":"EXE-EV-48V-200Ah","cells_per_pack":96,"bms":"CAN2.0","ip_rating":"IP67","batch":"EXE-2026-P01","date":"2026-02-28"}'
 ok "Material #5 created + Assembly process recorded (Process #5)"
 
 # Transfer #5 — EV Battery Pack → Distributor [ACCEPTED]
@@ -333,7 +333,7 @@ csend "$DISTRIBUTOR_KEY" "acceptTransfer(uint256)" 5
 # Mark Material #5 as Delivered (MaterialStatus.Delivered = 5)
 log "Distributor marks Material #5 as Delivered..."
 csend "$DISTRIBUTOR_KEY" "updateMaterialStatus(uint256,uint8)" 5 5
-ok "Transfer #5 accepted — Material #5 status set to DELIVERED (Arrow Electronics)"
+ok "Transfer #5 accepted — Material #5 status set to DELIVERED (Example Distribution)"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STEP 7/10 — Tantalum chain: extraction (#6) → smelting (#7) → PENDING transfer
@@ -343,15 +343,15 @@ ok "Transfer #5 accepted — Material #5 status set to DELIVERED (Arrow Electron
 
 step "STEP 7/10 — Tantalum chain: Ore #6 → Refined #7 [Transfer PENDING ← demo]"
 
-# Material #6 — Tantalum Ore Batch (Manono Mine)
-log "Creating Material #6: 200 kg Tantalum Ore Batch — Manono Mine, DRC..."
+# Material #6 — Tantalum Ore Batch (Demo Mine C)
+log "Creating Material #6: 200 kg Tantalum Ore Batch — Demo Mine C, DRC..."
 csend "$EXTRACTOR_KEY" \
   "createMaterial(string,string,uint256,string)" \
-  "Tantalum" "Manono Mine, DRC" 200 "kg"
+  "Tantalum" "Demo Mine C, DRC" 200 "kg"
 csend "$EXTRACTOR_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  6 "Extraction" "Manono Mine, DRC" 200 200 \
-  '{"depth_m":80,"method":"artisanal","workers":12,"batch":"MAN-2026-T01","date":"2026-02-18"}'
+  6 "Extraction" "Demo Mine C, DRC" 200 200 \
+  '{"depth_m":80,"method":"artisanal","workers":12,"batch":"DMC-2026-T01","date":"2026-02-18"}'
 ok "Material #6 created + Extraction process recorded (Process #6)"
 
 # Transfer #6 — Tantalum Ore → Smelter [ACCEPTED]
@@ -369,8 +369,8 @@ csend "$SMELTER_KEY" \
   "Tantalum" "[6]" 185 "kg"
 csend "$SMELTER_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  7 "Smelting" "Umicore Refinery EAF-1, Olen" 200 185 \
-  '{"purity_pct":"99.95","temp_c":3020,"furnace":"EAF-1","duration_h":6,"lot":"UMI-2026-T04","date":"2026-02-25"}'
+  7 "Smelting" "Example Smelter EAF-1, Antwerp" 200 185 \
+  '{"purity_pct":"99.95","temp_c":3020,"furnace":"EAF-1","duration_h":6,"lot":"ESW-2026-T04","date":"2026-02-25"}'
 ok "Material #7 created + Smelting process recorded (Process #7)"
 
 # Transfer #7 — Refined Tantalum → Manufacturer [PENDING — live demo]
@@ -387,14 +387,14 @@ log "(Manufacturer accepts this live during the demo → Transfers page → Acce
 step "STEP 8/10 — Gold chain: Ore #8 [Transfer REJECTED then re-submitted PENDING]"
 
 # Material #8 — Gold Concentrate Batch
-log "Creating Material #8: 45 kg Gold Concentrate — Kibali Mine, DRC..."
+log "Creating Material #8: 45 kg Gold Concentrate — Demo Mine D, DRC..."
 csend "$EXTRACTOR_KEY" \
   "createMaterial(string,string,uint256,string)" \
-  "Gold" "Kibali Mine, DRC" 45 "kg"
+  "Gold" "Demo Mine D, DRC" 45 "kg"
 csend "$EXTRACTOR_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  8 "Extraction" "Kibali Mine Open Pit, DRC" 45 45 \
-  '{"depth_m":45,"method":"open-pit","workers":8,"batch":"KIB-2026-G01","date":"2026-03-05"}'
+  8 "Extraction" "Demo Mine D Open Pit, DRC" 45 45 \
+  '{"depth_m":45,"method":"open-pit","workers":8,"batch":"DMD-2026-G01","date":"2026-03-05"}'
 ok "Material #8 created + Extraction process recorded (Process #8)"
 
 # Transfer #8 — Gold → Smelter [REJECTED — quality issue]
@@ -420,14 +420,14 @@ ok "Transfer #9 requested — left PENDING (Smelter reviewing remediation report
 step "STEP 9/10 — New arrivals: Coltan Ore #9 + Solid State Battery Module #10"
 
 # Material #9 — Coltan Ore Sample (brand new, no transfer)
-log "Creating Material #9: 80 kg Coltan Ore Sample — Rubaya Mine, DRC..."
+log "Creating Material #9: 80 kg Coltan Ore Sample — Demo Mine E, DRC..."
 csend "$EXTRACTOR_KEY" \
   "createMaterial(string,string,uint256,string)" \
-  "Coltan" "Rubaya Mine, DRC" 80 "kg"
+  "Coltan" "Demo Mine E, DRC" 80 "kg"
 csend "$EXTRACTOR_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  9 "Extraction" "Rubaya Artisanal Mine, DRC" 80 80 \
-  '{"depth_m":35,"method":"artisanal","workers":6,"batch":"RUB-2026-C01","date":"2026-03-15"}'
+  9 "Extraction" "Demo Mine E, DRC" 80 80 \
+  '{"depth_m":35,"method":"artisanal","workers":6,"batch":"DME-2026-C01","date":"2026-03-15"}'
 ok "Material #9 created — Coltan Ore Sample (no transfer requested yet)"
 
 # Material #10 — Solid State Battery Module (second product from Material #3)
@@ -440,8 +440,8 @@ csend "$MANUFACTURER_KEY" \
   "Cobalt" "[3]" 600 "units"
 csend "$MANUFACTURER_KEY" \
   "recordProcess(uint256,string,string,uint256,uint256,string)" \
-  10 "ComponentFabrication" "CATL Plant A, Ningde" 600 600 \
-  '{"capacity_mah":8000,"chemistry":"LLZO-solid-state","form_factor":"prismatic","yield_pct":95,"batch":"CATL-2026-SS01","date":"2026-03-18"}'
+  10 "ComponentFabrication" "Example Battery Plant A, Shanghai" 600 600 \
+  '{"capacity_mah":8000,"chemistry":"LLZO-solid-state","form_factor":"prismatic","yield_pct":95,"batch":"EBC-2026-SS01","date":"2026-03-18"}'
 ok "Material #10 created + ComponentFabrication process recorded (Process #10)"
 
 # Set Material #10 to QualityCheck — awaiting quality approval before shipment
@@ -465,7 +465,7 @@ log "(OEM accepts this live during the demo → Transfers page → Accept)"
 step "STEP 10/10 — Issue compliance certificates (6 valid + 1 revoked)"
 
 EXPIRY=1830384000
-ISSUER="RMI Compliance Services"
+ISSUER="Example Certification Body"
 
 # Representative SHA-256 document hashes
 HASH_1="a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3"
@@ -535,7 +535,7 @@ csend "$CERTIFIER_KEY" \
 log "Revoking Certificate #7 — gold quality inspection failed (mercury contamination)..."
 csend "$CERTIFIER_KEY" \
   "revokeCertificate(uint256,string)" \
-  7 "Mercury contamination detected during independent assay — batch KIB-2026-G01 fails ISO 9001:2015 clause 8.4"
+  7 "Mercury contamination detected during independent assay — batch DMD-2026-G01 fails ISO 9001:2015 clause 8.4"
 ok "Certificate #7 issued then REVOKED (ISO9001 / Material #8 — contaminated gold)"
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -560,12 +560,12 @@ echo "  SEED COMPLETE — 1-month simulation"
 echo "══════════════════════════════════════════════════════"
 echo ""
 echo "  Actors (6 — all approved):"
-echo "    Extractor    Congo Cobalt Mining Co.     0x7099..."
-echo "    Smelter      Umicore Refining             0x3C44..."
-echo "    Manufacturer CATL Battery Technologies   0x90F7..."
-echo "    OEM          Helix Electronics            0x15d3..."
-echo "    Distributor  Arrow Electronics            0x976E..."
-echo "    Certifier    RMI Compliance Services      0x9965..."
+echo "    Extractor    Example Mining Co.         0x7099..."
+echo "    Smelter      Example Smelting Works     0x3C44..."
+echo "    Manufacturer Example Battery Cells      0x90F7..."
+echo "    OEM          Example Electronics        0x15d3..."
+echo "    Distributor  Example Distribution       0x976E..."
+echo "    Certifier    Example Certification Body 0x9965..."
 echo ""
 echo "  Materials (10 — Cytoscape graph ready):"
 echo "    #1   Cobalt Ore Batch A        500 kg    [Extractor → Smelter, delivered]"

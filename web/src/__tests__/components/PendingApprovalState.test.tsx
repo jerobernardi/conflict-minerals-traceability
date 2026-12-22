@@ -33,7 +33,7 @@ const EXTRACTOR_ROLE_LABEL = "Extractor"; // ActorRole.Extractor = 1
 const SMELTER_ROLE_LABEL = "Smelter";   // ActorRole.Smelter = 2
 
 function renderPending({
-  actorName = "Kolwezi Mining Co.",
+  actorName = "Example Mining Co.",
   role = 1, // ActorRole.Extractor
   onRefresh = mockOnRefresh,
 }: Partial<{
@@ -68,8 +68,8 @@ describe("PendingApprovalState", () => {
   // -------------------------------------------------------------------------
 
   it("should show the actor name", () => {
-    renderPending({ actorName: "Kolwezi Mining Co." });
-    expect(screen.getByText("Kolwezi Mining Co.")).toBeInTheDocument();
+    renderPending({ actorName: "Example Mining Co." });
+    expect(screen.getByText("Example Mining Co.")).toBeInTheDocument();
   });
 
   it("should show the role label for Extractor", () => {
@@ -181,16 +181,16 @@ describe("PendingApprovalState", () => {
   // -------------------------------------------------------------------------
 
   it("should render different actor names correctly", () => {
-    const { rerender } = renderPending({ actorName: "Umicore Smelting" });
-    expect(screen.getByText("Umicore Smelting")).toBeInTheDocument();
+    const { rerender } = renderPending({ actorName: "Example Smelting Works" });
+    expect(screen.getByText("Example Smelting Works")).toBeInTheDocument();
 
     rerender(
       <PendingApprovalState
-        actorName="Samsung SDI"
+        actorName="Example Battery Cells"
         role={3 as import("@/types").ActorRole} // Manufacturer
         onRefresh={mockOnRefresh}
       />
     );
-    expect(screen.getByText("Samsung SDI")).toBeInTheDocument();
+    expect(screen.getByText("Example Battery Cells")).toBeInTheDocument();
   });
 });

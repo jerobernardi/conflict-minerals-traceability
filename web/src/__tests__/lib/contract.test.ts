@@ -190,7 +190,7 @@ describe("getMaterial", () => {
 // =============================================================================
 
 describe("registerActor", () => {
-  const ACTOR_NAME = "Kolwezi Mining Co.";
+  const ACTOR_NAME = "Example Mining Co.";
   // Numeric ordinal for Extractor — avoids importing the const enum at runtime.
   const ACTOR_ROLE = 1 as never;
   const ACTOR_LOCATION = "Kolwezi, DRC";

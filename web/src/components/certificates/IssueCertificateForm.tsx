@@ -321,7 +321,7 @@ export function IssueCertificateForm({
         <Label htmlFor="issuer">Issuing Organisation</Label>
         <Input
           id="issuer"
-          placeholder="e.g. Responsible Minerals Initiative"
+          placeholder="e.g. Example Certification Body"
           disabled={isSubmitting}
           {...register("issuer")}
         />
