@@ -89,7 +89,7 @@ const FEATURE_CARDS: FeatureCardData[] = [
   {
     title: "Compliance Ready",
     description:
-      "Designed to satisfy EU Conflict Minerals Regulation 2021 requirements for conflict-free sourcing.",
+      "Keeps the custody and certificate records that supply chain due diligence rules such as Regulation (EU) 2017/821 ask for.",
     icon: <FileCheck className="h-6 w-6" aria-hidden="true" />,
   },
 ];
@@ -109,8 +109,8 @@ function HeroState() {
           supply chain
         </p>
         <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
-          Companies like Apple, Samsung, and Intel must prove their minerals are
-          conflict-free under the EU Conflict Minerals Regulation 2021.
+          Since 2021, EU importers of tin, tantalum, tungsten and gold must carry
+          out supply chain due diligence under Regulation (EU) 2017/821.
           MineralTrace anchors certificates and custody records on-chain so any
           actor can verify authenticity without trusting a central authority.
         </p>
