@@ -211,21 +211,35 @@ contract IndustrialTraceability {
     // Events
     // =========================================================================
 
+    /// @notice A raw or derived material was created.
     event MaterialCreated(uint256 indexed materialId, address indexed creator, string mineralType, string origin);
+    /// @notice A material was derived from one or more parent materials.
     event DerivedMaterialCreated(uint256 indexed newMaterialId, uint256[] parentIds);
+    /// @notice An industrial process was recorded for a material.
     event ProcessRecorded(uint256 indexed processId, uint256 indexed materialId, string processType, address plant);
+    /// @notice The lifecycle status of a material changed.
     event MaterialStatusChanged(uint256 indexed materialId, MaterialStatus newStatus);
+    /// @notice Custody of a material moved from one actor to another.
     event MaterialTransferred(uint256 indexed materialId, address indexed from, address indexed to);
+    /// @notice A certificate was issued for a material.
     event CertificateIssued(
         uint256 indexed certificateId, uint256 indexed materialId, CertificateType certType, address issuer
     );
+    /// @notice A certificate was revoked, with the reason given by the revoker.
     event CertificateRevoked(uint256 indexed certificateId, string reason);
+    /// @notice An address requested registration as an actor (Pending until approved).
     event ActorRegistered(address indexed actorAddress, string name, ActorRole role);
+    /// @notice The admin approved a pending actor.
     event ActorApproved(address indexed actorAddress);
+    /// @notice The admin rejected a pending actor.
     event ActorRejected(address indexed actorAddress);
+    /// @notice The admin deactivated an actor.
     event ActorDeactivated(address indexed actorAddress);
+    /// @notice The owner of a material requested a custody transfer.
     event TransferRequested(uint256 indexed transferId, address indexed from, address indexed to, uint256 materialId);
+    /// @notice The recipient accepted a transfer.
     event TransferAccepted(uint256 indexed transferId);
+    /// @notice The recipient rejected a transfer, or the sender cancelled it.
     event TransferRejected(uint256 indexed transferId);
 
     // =========================================================================
@@ -342,9 +356,8 @@ contract IndustrialTraceability {
         _actors[_issuerAddress].isCertifiedIssuer = true;
 
         // Interactions — none
-        // Note: no dedicated event in spec for certifyIssuer; ActorRegistered covers initial registration.
-        // Emitting ActorRegistered again would be misleading. We emit a role-update-equivalent via the
-        // existing events. Spec ambiguity noted — see report.
+        // Known limitation: no event is emitted here, because adding one would change the ABI
+        // of the deployed version. See docs/security.md.
     }
 
     /// @notice Approves a pending actor registration, granting them platform access.
@@ -468,8 +481,8 @@ contract IndustrialTraceability {
 
         for (uint256 i = 0; i < _parentIds.length; i++) {
             if (_materials[_parentIds[i]].id == 0) revert ParentMaterialNotFound(_parentIds[i]);
+            if (materialOwner[_parentIds[i]] != msg.sender) revert NotMaterialOwner(msg.sender, _parentIds[i]);
         }
-        if (materialOwner[_parentIds[0]] != msg.sender) revert NotMaterialOwner(msg.sender, _parentIds[0]);
 
         // Effects
         _materialCounter++;
@@ -590,7 +603,8 @@ contract IndustrialTraceability {
     ///         The recipient must be a registered active actor.
     /// @param _materialId The ID of the material to transfer.
     /// @param _to         Address of the intended new custodian.
-    /// @param _quantity   Quantity being transferred (must be > 0 and <= material quantity).
+    /// @param _quantity   Declared quantity (must be > 0). Informational: custody of the whole
+    ///                    material moves on acceptance, and this value is not checked against it.
     /// @return transferId The ID of the newly created transfer request.
     function requestTransfer(uint256 _materialId, address _to, uint256 _quantity)
         external
@@ -623,6 +637,7 @@ contract IndustrialTraceability {
     }
 
     /// @notice Accept a pending transfer. The caller must be the designated recipient.
+    ///         Reverts if the sender no longer owns the material (stale request).
     ///         Accepting transfers ownership of the material to the caller and
     ///         updates the material status to InTransit.
     /// @param _transferId The ID of the transfer to accept.
@@ -632,6 +647,9 @@ contract IndustrialTraceability {
         if (t.id == 0) revert TransferNotFound(_transferId);
         if (t.status != TransferStatus.Pending) revert TransferNotPending(_transferId);
         if (t.to != msg.sender) revert NotTransferRecipient(msg.sender, _transferId);
+        // Several requests can be pending for one material. Once one is accepted the others are
+        // stale: their sender no longer owns the material and must not be able to move it.
+        if (materialOwner[t.materialId] != t.from) revert NotMaterialOwner(t.from, t.materialId);
 
         // Effects
         t.status = TransferStatus.Accepted;
@@ -805,45 +823,46 @@ contract IndustrialTraceability {
     }
 
     /// @dev Collect all deduplicated ancestor material IDs for a given material using BFS.
+    ///      The result array doubles as the BFS queue. IDs are deduplicated when enqueued, so the
+    ///      queue never holds more entries than there are materials, whatever the graph shape.
     /// @param _materialId Root material whose parents are traversed.
     /// @return Trimmed array of ancestor IDs (does not include _materialId itself).
     function _collectAncestors(uint256 _materialId) private view returns (uint256[] memory) {
-        uint256 maxNodes = _materialCounter;
-        uint256[] memory visited = new uint256[](maxNodes);
-        uint256 visitedCount = 0;
-        uint256[] memory queue = new uint256[](maxNodes);
-        uint256 qHead = 0;
-        uint256 qTail = 0;
-
-        uint256[] memory directParents = _materials[_materialId].parentIds;
-        for (uint256 i = 0; i < directParents.length; i++) {
-            if (_materials[directParents[i]].id != 0) {
-                queue[qTail++] = directParents[i];
-            }
+        uint256[] memory queue = new uint256[](_materialCounter);
+        uint256 count = _enqueueParents(_materialId, queue, 0);
+        for (uint256 head = 0; head < count; head++) {
+            count = _enqueueParents(queue[head], queue, count);
         }
 
-        while (qHead < qTail) {
-            uint256 current = queue[qHead++];
-            bool seen = false;
-            for (uint256 j = 0; j < visitedCount; j++) {
-                if (visited[j] == current) seen = true;
-                break;
-            }
-            if (seen) continue;
-            visited[visitedCount++] = current;
-            uint256[] memory parents = _materials[current].parentIds;
-            for (uint256 k = 0; k < parents.length; k++) {
-                if (_materials[parents[k]].id != 0) {
-                    queue[qTail++] = parents[k];
-                }
-            }
-        }
-
-        uint256[] memory result = new uint256[](visitedCount);
-        for (uint256 i = 0; i < visitedCount; i++) {
-            result[i] = visited[i];
+        uint256[] memory result = new uint256[](count);
+        for (uint256 i = 0; i < count; i++) {
+            result[i] = queue[i];
         }
         return result;
+    }
+
+    /// @dev Append the parents of a material to the BFS queue, skipping IDs already present.
+    /// @param _materialId Material whose parents are appended.
+    /// @param _queue      BFS queue, modified in place.
+    /// @param _count      Number of entries currently in the queue.
+    /// @return The new number of entries in the queue.
+    function _enqueueParents(uint256 _materialId, uint256[] memory _queue, uint256 _count)
+        private
+        view
+        returns (uint256)
+    {
+        uint256[] memory parents = _materials[_materialId].parentIds;
+        for (uint256 i = 0; i < parents.length; i++) {
+            bool seen = false;
+            for (uint256 j = 0; j < _count; j++) {
+                if (_queue[j] == parents[i]) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) _queue[_count++] = parents[i];
+        }
+        return _count;
     }
 
     /// @dev Collect all Process structs for a material and its ancestors.
@@ -914,60 +933,27 @@ contract IndustrialTraceability {
     function verifyOriginChain(uint256 _materialId) external view returns (bool) {
         if (_materials[_materialId].id == 0) revert MaterialNotFound(_materialId);
 
-        uint256 maxNodes = _materialCounter;
+        if (!_hasValidOriginCertificate(_materialId)) return false;
 
-        // Collect all nodes in the provenance chain (target + ancestors)
-        uint256[] memory chain = new uint256[](maxNodes + 1);
-        uint256 chainLen = 0;
-
-        uint256[] memory visited = new uint256[](maxNodes);
-        uint256 visitedCount = 0;
-
-        uint256[] memory queue = new uint256[](maxNodes + 1);
-        uint256 qHead = 0;
-        uint256 qTail = 0;
-
-        queue[qTail++] = _materialId;
-
-        while (qHead < qTail) {
-            uint256 current = queue[qHead++];
-
-            bool seen = false;
-            for (uint256 j = 0; j < visitedCount; j++) {
-                if (visited[j] == current) seen = true;
-                break;
-            }
-            if (seen) continue;
-
-            visited[visitedCount++] = current;
-            chain[chainLen++] = current;
-
-            uint256[] memory parents = _materials[current].parentIds;
-            for (uint256 k = 0; k < parents.length; k++) {
-                if (_materials[parents[k]].id != 0) {
-                    queue[qTail++] = parents[k];
-                }
-            }
+        uint256[] memory ancestors = _collectAncestors(_materialId);
+        for (uint256 i = 0; i < ancestors.length; i++) {
+            if (!_hasValidOriginCertificate(ancestors[i])) return false;
         }
-
-        // For each node in the chain, verify at least one valid Origin certificate exists.
-        for (uint256 n = 0; n < chainLen; n++) {
-            uint256 matId = chain[n];
-            uint256[] memory certIds = _materials[matId].certificateIds;
-            bool hasValidOrigin = false;
-            for (uint256 c = 0; c < certIds.length; c++) {
-                Certificate storage cert = _certificates[certIds[c]];
-                if (
-                    cert.certificateType == CertificateType.Origin && cert.status != CertificateStatus.Revoked
-                        && block.timestamp <= cert.expiryDate
-                ) {
-                    hasValidOrigin = true;
-                    break;
-                }
-            }
-            if (!hasValidOrigin) return false;
-        }
-
         return true;
+    }
+
+    /// @dev Whether a material has at least one non-revoked, non-expired Origin certificate.
+    /// @param _materialId The material to check.
+    /// @return True if such a certificate exists.
+    function _hasValidOriginCertificate(uint256 _materialId) private view returns (bool) {
+        uint256[] memory certIds = _materials[_materialId].certificateIds;
+        for (uint256 i = 0; i < certIds.length; i++) {
+            Certificate storage cert = _certificates[certIds[i]];
+            if (
+                cert.certificateType == CertificateType.Origin && cert.status != CertificateStatus.Revoked
+                    && block.timestamp <= cert.expiryDate
+            ) return true;
+        }
+        return false;
     }
 }
