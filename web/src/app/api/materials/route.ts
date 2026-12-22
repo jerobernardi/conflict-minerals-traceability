@@ -14,6 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { ethers } from "ethers";
+import { addressPattern } from "@/lib/addressPattern";
 import { connectToDatabase } from "@/lib/mongodb";
 import { MaterialModel } from "@/models";
 import type { ApiResponse, IMongoMaterial } from "@/types";
@@ -39,7 +40,7 @@ export async function GET(
       } catch {
         // If the address is invalid, fall through with the raw value
       }
-      query.creator = { $regex: new RegExp(`^${normalizedOwner}$`, "i") };
+      query.creator = { $regex: addressPattern(normalizedOwner) };
     }
 
     const status = searchParams.get("status");

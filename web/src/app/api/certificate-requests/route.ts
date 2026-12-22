@@ -18,6 +18,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { ethers } from "ethers";
+import { addressPattern } from "@/lib/addressPattern";
 import { connectToDatabase } from "@/lib/mongodb";
 import { CertificateRequestModel } from "@/models";
 import type { ApiResponse, IMongoCertificateRequest } from "@/types";
@@ -50,7 +52,7 @@ export async function GET(
     // ?requester= filter (case-insensitive address match)
     const requester = searchParams.get("requester");
     if (requester) {
-      query.requesterAddress = { $regex: new RegExp(`^${requester}$`, "i") };
+      query.requesterAddress = { $regex: addressPattern(requester) };
     }
 
     // ?status= filter
@@ -100,6 +102,20 @@ export async function POST(
       );
     }
 
+    // The body is untrusted JSON: reject objects such as { "$ne": null } before
+    // any of these values reaches a MongoDB query.
+    if (
+      typeof body.materialId !== "string" ||
+      !/^\d+$/.test(body.materialId) ||
+      !ethers.isAddress(body.requesterAddress) ||
+      (body.notes !== undefined && typeof body.notes !== "string")
+    ) {
+      return NextResponse.json(
+        { data: null, error: "Invalid materialId, requesterAddress or notes" },
+        { status: 400 }
+      );
+    }
+
     // Validate certificateType is in range 0–7 (CertificateType enum)
     if (
       typeof body.certificateType !== "number" ||
@@ -117,7 +133,7 @@ export async function POST(
     // CertificateRequestStatus.Pending = 0
     const existing = await CertificateRequestModel.findOne({
       materialId: body.materialId,
-      requesterAddress: { $regex: new RegExp(`^${body.requesterAddress}$`, "i") },
+      requesterAddress: { $regex: addressPattern(body.requesterAddress) },
       certificateType: body.certificateType,
       status: 0, // CertificateRequestStatus.Pending = 0
     }).lean();

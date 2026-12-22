@@ -14,6 +14,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { ethers } from "ethers";
 import { connectToDatabase } from "@/lib/mongodb";
 import { CertificateRequestModel } from "@/models";
 import type { ApiResponse, IMongoCertificateRequest } from "@/types";
@@ -93,6 +94,19 @@ export async function PATCH(
     if (!body.reviewerAddress) {
       return NextResponse.json(
         { data: null, error: "reviewerAddress is required" },
+        { status: 400 }
+      );
+    }
+
+    // The body is untrusted JSON: only accept the expected primitive types
+    if (
+      !ethers.isAddress(body.reviewerAddress) ||
+      (body.certificateId !== undefined &&
+        (typeof body.certificateId !== "string" || !/^\d+$/.test(body.certificateId))) ||
+      (body.rejectionReason !== undefined && typeof body.rejectionReason !== "string")
+    ) {
+      return NextResponse.json(
+        { data: null, error: "Invalid reviewerAddress, certificateId or rejectionReason" },
         { status: 400 }
       );
     }

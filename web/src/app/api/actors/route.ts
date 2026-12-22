@@ -14,6 +14,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { ethers } from "ethers";
+import { addressPattern } from "@/lib/addressPattern";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ActorModel } from "@/models";
 import type { ApiResponse, IMongoActor } from "@/types";
@@ -52,7 +53,7 @@ export async function GET(
       } catch {
         // If the address is invalid, fall through with the raw value
       }
-      query.actorAddress = { $regex: new RegExp(`^${normalizedAddress}$`, "i") };
+      query.actorAddress = { $regex: addressPattern(normalizedAddress) };
     }
 
     const actors = await ActorModel.find(query)

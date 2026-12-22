@@ -17,6 +17,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { addressPattern } from "@/lib/addressPattern";
 import { connectToDatabase } from "@/lib/mongodb";
 import {
   ActorModel,
@@ -48,7 +49,7 @@ export async function GET(
   // Case-insensitive regex for Ethereum address comparison.
   // Ethereum addresses are hex strings that may be checksummed (mixed-case)
   // or fully lowercase depending on the indexing path.
-  const addressRegex = new RegExp(`^${address}$`, "i");
+  const addressRegex = addressPattern(address);
 
   try {
     await connectToDatabase();

@@ -18,6 +18,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { addressPattern } from "@/lib/addressPattern";
 import { connectToDatabase } from "@/lib/mongodb";
 import { MaterialModel, CertificateModel, TransferModel } from "@/models";
 import type {
@@ -62,7 +63,7 @@ export async function GET(
     const isCertifier = role === 6;
 
     // Case-insensitive address regex — Ethereum addresses are hex-only, safe.
-    const addrRegex = new RegExp(`^${address}$`, "i");
+    const addrRegex = addressPattern(address);
 
     // -------------------------------------------------------------------------
     // Stats counts
