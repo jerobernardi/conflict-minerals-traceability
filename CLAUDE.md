@@ -23,9 +23,9 @@ industrial transformation to final product assembly, with on-chain certificate v
 each stage.
 
 **The problem it solves:**
-Certification fraud and opaque sourcing in the electronics industry. Companies like Apple, Samsung,
-and Intel are legally required (EU Conflict Minerals Regulation 2021) to prove their minerals are
-conflict-free, but current verification is paper-based, slow, and easy to falsify. Our platform
+Certification fraud and opaque sourcing in the electronics industry. Since 1 January 2021, EU
+importers of tin, tantalum, tungsten and gold must carry out supply chain due diligence
+(Regulation (EU) 2017/821; cobalt is not covered), but current verification is paper-based, slow, and easy to falsify. Our platform
 anchors certificates on-chain so any actor can verify authenticity without trusting a central authority.
 
 **Reference project (inspiration, not to copy):** TimberChain — adapted to electronics/minerals domain.

@@ -74,8 +74,8 @@ Start : Manufacturer
 
 ## [0:00–0:20] — Hook
 
-> *"Electronics companies like Apple, Samsung, and Intel are legally required to prove their minerals
-> are conflict-free — EU Conflict Minerals Regulation 2021. Today this is done with paper certificates:
+> *"Since 2021, EU importers of tin, tantalum, tungsten and gold must carry out supply chain due
+> diligence — Regulation (EU) 2017/821. Today this is done with paper certificates:
 > easy to fake, impossible to audit. This platform anchors the entire supply chain on-chain,
 > from a mine in the DRC to a finished product."*
 
@@ -218,7 +218,7 @@ Start : Manufacturer
 
 ## [4:40–5:00] — Closing
 
-> *"EU Conflict Minerals Regulation 2021 compliance — verifiable, immutable, decentralized.
+> *"Evidence for due diligence under Regulation (EU) 2017/821 — verifiable, immutable, decentralized.
 > No spreadsheets, no faxed certificates, no central authority you have to trust.
 > The chain speaks for itself."*
 
