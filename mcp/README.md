@@ -85,7 +85,7 @@ Add the following to your Claude Code MCP configuration file (`.claude/mcp.json`
     "foundry-mcp": {
       "command": "node",
       "args": ["./mcp/dist/index.js"],
-      "cwd": "/Users/jeronimobernardi/Workspace/conflict-minerals-traceability"
+      "cwd": "/absolute/path/to/conflict-minerals-traceability"
     }
   }
 }
