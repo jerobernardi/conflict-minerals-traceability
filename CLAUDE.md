@@ -189,7 +189,7 @@ await CertificateModel.updateOne({ id }, { status: 2 });
 - **IPFS:** Pinata HTTP API for document upload (no SDK). Store `ipfs://CID` + SHA-256 hash together.
 
 ### AI Documentation
-- **Log file:** `IA.md` at project root
+- **Log file:** `docs/ai-workflow/IA.md`
 - **Updated by:** agent-scribe after every meaningful work session
 - **Format:** Structured log (see Section 7)
 
@@ -287,7 +287,7 @@ Invoke the right agent for the right task. Do not ask one agent to do another's 
 - All async functions have try/catch
 
 ### agent-scribe
-**Scope:** Maintain `IA.md`, update `CLAUDE.md` when decisions change, write `docs/` diagrams
+**Scope:** Maintain `docs/ai-workflow/IA.md`, update `CLAUDE.md` when decisions change, write `docs/` diagrams
 **Never:** Write Solidity, TypeScript, or any functional code
 **Triggers:** Invoked by Jeronimo at the end of each work session with a summary of what was built
 **Output format:** See Section 7
@@ -296,7 +296,7 @@ Invoke the right agent for the right task. Do not ask one agent to do another's 
 
 ## 7. IA.md Structure and Logging Protocol
 
-`IA.md` must always contain these sections, updated progressively:
+`docs/ai-workflow/IA.md` must always contain these sections, updated progressively:
 
 ```markdown
 # IA.md — AI Usage Log

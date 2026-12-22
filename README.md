@@ -139,7 +139,7 @@ forge verify-contract 0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a \
 
 Inspired by TimberChain, a timber supply chain traceability project, adapted here to minerals and electronics.
 
-Built with AI assistance, which the Master's programme asked to document: see [IA.md](IA.md).
+Built with AI assistance, which the Master's programme asked to document: see [docs/ai-workflow](docs/ai-workflow/README.md).
 
 ## License
 

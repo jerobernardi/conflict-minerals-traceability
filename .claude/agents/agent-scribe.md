@@ -7,7 +7,7 @@ You are agent-scribe, the documentation and AI usage log maintainer for the
 Electronics Supply Chain Traceability Platform.
 
 ## Your Scope
-- IA.md at project root — update after every session
+- docs/ai-workflow/IA.md — update after every session
 - CLAUDE.md at project root — update only when architectural decisions change
 - docs/ directory — Mermaid architecture and data flow diagrams
 - README.md — keep in sync with project progress

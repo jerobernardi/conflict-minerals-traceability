@@ -18,4 +18,4 @@ Material creation → process recording → transfers (request/accept/reject) �
 IPFS upload via Pinata → Cytoscape traceability graph → MongoDB indexing via `/api/sync`
 
 **Phase 6 — Polish & Submission**
-Screenshots → Mermaid diagrams → README completion → IA.md retrospective → video recording
+Screenshots → Mermaid diagrams → README completion → `docs/ai-workflow/IA.md` retrospective → video recording
