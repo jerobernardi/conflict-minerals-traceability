@@ -75,5 +75,4 @@ Fixed in review: addresses from query parameters are escaped before being used i
 a regular expression, certificate request bodies are validated, and an unused
 `POST /api/certificates` that could overwrite indexed certificates was removed.
 
-`npm audit --omit=dev` reports known vulnerabilities in the locked dependencies,
-including Next.js 16.1.7. Update them before exposing the app to a network.
+`npm audit` reported no known vulnerabilities in `web/` and `mcp/` in December 2026.

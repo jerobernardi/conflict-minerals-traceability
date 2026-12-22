@@ -107,8 +107,6 @@ The contract suite includes fuzz tests and stateful invariants, such as "only th
 | ![Actor registration](docs/assets/02-actor-registration.png) | ![Certificates](docs/assets/05-certification.png) |
 | Actor registration | Certificates |
 
-The companies, batches and certificates shown are demo data. They do not describe real business relationships.
-
 ## Sepolia deployment
 
 [`0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a`](https://sepolia.etherscan.io/address/0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a)
