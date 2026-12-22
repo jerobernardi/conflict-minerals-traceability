@@ -25,6 +25,11 @@ vi.mock("@/hooks/useWallet", () => ({
   useWallet: () => mockUseWallet(),
 }));
 
+const mockUseMaterials = vi.fn();
+vi.mock("@/hooks/useMaterials", () => ({
+  useMaterials: () => mockUseMaterials(),
+}));
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -35,6 +40,18 @@ import { CreateDerivedMaterialForm } from "./CreateDerivedMaterialForm";
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Materials offered as parents. */
+const OWNED_MATERIALS = [1, 2, 3, 5].map((id) => ({
+  id: String(id),
+  mineralType: "Cobalt",
+  quantity: "100",
+  unit: id === 5 ? "g" : "kg",
+}));
+
+function parentCheckbox(id: string) {
+  return screen.getByRole("checkbox", { name: new RegExp(`^#${id} `) });
+}
+
 function renderForm(onSuccess = vi.fn()) {
   return render(<CreateDerivedMaterialForm onSuccess={onSuccess} />);
 }
@@ -43,14 +60,14 @@ async function fillAndSubmit(
   user: ReturnType<typeof userEvent.setup>,
   overrides: {
     mineralType?: string;
-    parentIds?: string;
+    parentIds?: string[];
     quantity?: string;
     unit?: string;
   } = {}
 ) {
   const {
     mineralType = "Refined Cobalt",
-    parentIds = "1, 2",
+    parentIds = ["1", "2"],
     quantity = "450",
     unit = "kg",
   } = overrides;
@@ -58,8 +75,9 @@ async function fillAndSubmit(
   await user.clear(screen.getByLabelText(/output mineral type/i));
   await user.type(screen.getByLabelText(/output mineral type/i), mineralType);
 
-  await user.clear(screen.getByLabelText(/parent material ids/i));
-  await user.type(screen.getByLabelText(/parent material ids/i), parentIds);
+  for (const id of parentIds) {
+    await user.click(parentCheckbox(id));
+  }
 
   // Use fireEvent.change for number inputs — userEvent.type can behave
   // inconsistently with type="number" in jsdom
@@ -83,7 +101,8 @@ async function fillAndSubmit(
 describe("CreateDerivedMaterialForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseWallet.mockReturnValue({ signer: mockSigner });
+    mockUseWallet.mockReturnValue({ signer: mockSigner, address: "0xabc" });
+    mockUseMaterials.mockReturnValue({ materials: OWNED_MATERIALS, isLoading: false });
   });
 
   it("renders all required fields", () => {
@@ -91,9 +110,7 @@ describe("CreateDerivedMaterialForm", () => {
     expect(
       screen.getByLabelText(/output mineral type/i)
     ).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(/parent material ids/i)
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(OWNED_MATERIALS.length);
     expect(screen.getByLabelText(/output quantity/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^unit/i)).toBeInTheDocument();
   });
@@ -111,68 +128,51 @@ describe("CreateDerivedMaterialForm", () => {
     );
   });
 
-  it("shows validation error when parentIds is empty", async () => {
+  it("shows validation error when no parent is selected", async () => {
     const user = userEvent.setup();
     renderForm();
-
-    await user.type(
-      screen.getByLabelText(/output mineral type/i),
-      "Refined Cobalt"
-    );
-    await user.click(
-      screen.getByRole("button", { name: /create derived material/i })
-    );
+    await fillAndSubmit(user, { parentIds: [] });
 
     await waitFor(() =>
       expect(
-        screen.getByText("At least one parent ID is required")
+        screen.getByText("Select at least one parent material.")
       ).toBeInTheDocument()
     );
+    expect(mockCreateDerivedMaterial).not.toHaveBeenCalled();
   });
 
-  it("shows validation error for a non-numeric parent ID", async () => {
-    const user = userEvent.setup();
+  it("explains that materials are needed when the actor owns none", () => {
+    mockUseMaterials.mockReturnValue({ materials: [], isLoading: false });
     renderForm();
 
-    await user.type(
-      screen.getByLabelText(/output mineral type/i),
-      "Refined Cobalt"
-    );
-    await user.type(screen.getByLabelText(/parent material ids/i), "abc");
-    await user.type(screen.getByLabelText(/output quantity/i), "100");
-    await user.click(
-      screen.getByRole("button", { name: /create derived material/i })
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.getByText(
-          /Enter one or more positive whole-number IDs separated by commas/i
-        )
-      ).toBeInTheDocument()
-    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getByText(/no materials found/i)).toBeInTheDocument();
   });
 
-  it("shows validation error for a zero parent ID", async () => {
+  it("takes the unit from the first selected parent", async () => {
     const user = userEvent.setup();
     renderForm();
+    await user.click(parentCheckbox("5"));
 
-    await user.type(
-      screen.getByLabelText(/output mineral type/i),
-      "Refined Cobalt"
-    );
-    await user.type(screen.getByLabelText(/parent material ids/i), "0");
-    await user.type(screen.getByLabelText(/output quantity/i), "100");
-    await user.click(
-      screen.getByRole("button", { name: /create derived material/i })
-    );
+    expect(screen.getByLabelText(/^unit/i)).toHaveValue("g");
+  });
+
+  it("does not send a parent that was deselected", async () => {
+    mockCreateDerivedMaterial.mockResolvedValueOnce({ hash: "0xdef" });
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(parentCheckbox("3"));
+    await user.click(parentCheckbox("3"));
+    await fillAndSubmit(user, { parentIds: ["1"] });
 
     await waitFor(() =>
-      expect(
-        screen.getByText(
-          /Enter one or more positive whole-number IDs separated by commas/i
-        )
-      ).toBeInTheDocument()
+      expect(mockCreateDerivedMaterial).toHaveBeenCalledWith(
+        mockSigner,
+        "Refined Cobalt",
+        [BigInt(1)],
+        BigInt(450),
+        "kg"
+      )
     );
   });
 
@@ -182,7 +182,7 @@ describe("CreateDerivedMaterialForm", () => {
     const user = userEvent.setup();
 
     renderForm(onSuccess);
-    await fillAndSubmit(user, { parentIds: "1, 2, 3" });
+    await fillAndSubmit(user, { parentIds: ["1", "2", "3"] });
 
     await waitFor(() =>
       expect(mockCreateDerivedMaterial).toHaveBeenCalledWith(
@@ -207,7 +207,7 @@ describe("CreateDerivedMaterialForm", () => {
   });
 
   it("shows 'Wallet not connected' error when signer is null", async () => {
-    mockUseWallet.mockReturnValue({ signer: null });
+    mockUseWallet.mockReturnValue({ signer: null, address: null });
     const user = userEvent.setup();
 
     renderForm();
@@ -253,13 +253,13 @@ describe("CreateDerivedMaterialForm", () => {
     );
   });
 
-  it("accepts a single parent ID without a comma", async () => {
+  it("accepts a single parent", async () => {
     mockCreateDerivedMaterial.mockResolvedValueOnce({ hash: "0xdef" });
     const onSuccess = vi.fn();
     const user = userEvent.setup();
 
     renderForm(onSuccess);
-    await fillAndSubmit(user, { parentIds: "5" });
+    await fillAndSubmit(user, { parentIds: ["5"] });
 
     await waitFor(() =>
       expect(mockCreateDerivedMaterial).toHaveBeenCalledWith(

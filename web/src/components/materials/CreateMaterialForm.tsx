@@ -44,17 +44,9 @@ const createMaterialSchema = z.object({
   quantity: z
     .string()
     .min(1, "Quantity is required")
-    .refine(
-      (v) => {
-        const n = Number(v);
-        return !isNaN(n) && n > 0;
-      },
-      { message: "Quantity must be a positive number" }
-    )
-    .refine(
-      (v) => /^\d+(\.\d{1,3})?$/.test(v),
-      { message: "Maximum 3 decimal places allowed" }
-    ),
+    .refine((v) => /^\d+$/.test(v) && BigInt(v) > BigInt(0), {
+      message: "Quantity must be a positive whole number",
+    }),
   unit: z
     .string()
     .min(1, "Unit is required")
@@ -95,15 +87,11 @@ export function CreateMaterialForm({ onSuccess }: CreateMaterialFormProps) {
     setSubmitError(null);
 
     try {
-      // Convert decimal quantity to integer by multiplying by 1000.
-      // Stored on-chain as milli-units (e.g. 500.5 kg → 500500 milli-kg).
-      // The unit label remains as-is (kg, tons, g…).
-      const quantityMillis = BigInt(Math.round(Number(values.quantity) * 1000));
       await createMaterial(
         signer,
         values.mineralType,
         values.origin,
-        quantityMillis,
+        BigInt(values.quantity),
         values.unit
       );
       toast.success("Mineral batch created", {
@@ -178,8 +166,8 @@ export function CreateMaterialForm({ onSuccess }: CreateMaterialFormProps) {
           <Input
             id="quantity"
             type="number"
-            min="0.001"
-            step="0.001"
+            min="1"
+            step="1"
             placeholder="500"
             {...register("quantity")}
             disabled={isSubmitting}

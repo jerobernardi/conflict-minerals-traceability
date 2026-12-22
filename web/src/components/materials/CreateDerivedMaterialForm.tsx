@@ -41,17 +41,9 @@ const createDerivedSchema = z.object({
   quantity: z
     .string()
     .min(1, "Quantity is required")
-    .refine(
-      (v) => {
-        const n = Number(v);
-        return !isNaN(n) && n > 0;
-      },
-      { message: "Quantity must be a positive number" }
-    )
-    .refine(
-      (v) => /^\d+(\.\d{1,3})?$/.test(v),
-      { message: "Maximum 3 decimal places allowed" }
-    ),
+    .refine((v) => /^\d+$/.test(v) && BigInt(v) > BigInt(0), {
+      message: "Quantity must be a positive whole number",
+    }),
   unit: z
     .string()
     .min(1, "Unit is required")
@@ -121,14 +113,11 @@ export function CreateDerivedMaterialForm({
 
     try {
       const ids = Array.from(selectedIds).map((id) => BigInt(id));
-      // Convert decimal quantity to integer by multiplying by 1000.
-      // Stored on-chain as milli-units (e.g. 450.5 kg → 450500 milli-kg).
-      const quantityMillis = BigInt(Math.round(Number(values.quantity) * 1000));
       await createDerivedMaterial(
         signer,
         values.mineralType,
         ids,
-        quantityMillis,
+        BigInt(values.quantity),
         values.unit
       );
       toast.success("Derived material created", {
@@ -243,8 +232,8 @@ export function CreateDerivedMaterialForm({
           <Input
             id="dm-quantity"
             type="number"
-            min="0.001"
-            step="0.001"
+            min="1"
+            step="1"
             placeholder="450"
             {...register("quantity")}
             disabled={isSubmitting}
