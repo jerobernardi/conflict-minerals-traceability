@@ -15,7 +15,7 @@ sequenceDiagram
     Certifier->>UI: Selects PDF certificate file
     UI->>UI: Computes SHA-256 document hash (lib/hash.ts)
     UI->>Upload: POST /api/upload { file }
-    Upload->>Pinata: Upload PDF via Pinata SDK
+    Upload->>Pinata: Upload PDF via Pinata HTTP API
     Pinata-->>Upload: ipfsCID
     Upload-->>UI: { ipfsCID }
     UI->>Contract: issueCertificate(materialId, certType, issuer, documentHash, ipfsCID, expiryDate) via ethers.js v6

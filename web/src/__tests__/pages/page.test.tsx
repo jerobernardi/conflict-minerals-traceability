@@ -199,7 +199,7 @@ beforeEach(() => {
     forward: vi.fn(),
     refresh: vi.fn(),
     prefetch: vi.fn(),
-  } as ReturnType<typeof useRouter>);
+  } as unknown as ReturnType<typeof useRouter>);
 });
 
 // ---------------------------------------------------------------------------

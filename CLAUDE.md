@@ -131,7 +131,7 @@ All forms use `react-hook-form` + `@hookform/resolvers` + `zod` directly.
 Define a zod schema for every form. No uncontrolled forms.
 
 **DECISION 3 — Next.js version:**
-Resolved version is 16.1.7 (not 15). App Router API is identical.
+Resolved version is 16.5.3 (not 15). App Router API is identical.
 All Next.js 15 patterns in this file remain valid.
 Version reference updated from "Next.js 15" to "Next.js 16.x" above.
 
@@ -186,7 +186,7 @@ await CertificateModel.updateOne({ id }, { status: 2 });
   exhaustion during Next.js hot reload
 - **Indexing strategy:** Approach A — polling via `/api/sync` route using
   `contract.queryFilter()`, triggered on app startup + manual refresh
-- **IPFS:** Pinata SDK for document upload. Store `ipfs://CID` + SHA-256 hash together.
+- **IPFS:** Pinata HTTP API for document upload (no SDK). Store `ipfs://CID` + SHA-256 hash together.
 
 ### AI Documentation
 - **Log file:** `IA.md` at project root
