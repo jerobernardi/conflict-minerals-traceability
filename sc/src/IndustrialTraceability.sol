@@ -9,28 +9,65 @@ pragma solidity ^0.8.20;
 ///         Uses custom errors exclusively — no require strings.
 ///         All state changes emit an event.
 contract IndustrialTraceability {
-
     // =========================================================================
     // Enums
     // =========================================================================
 
     /// @notice Lifecycle stages a Material progresses through.
-    enum MaterialStatus { Created, InTransit, Processing, QualityCheck, Finished, Delivered }
+    enum MaterialStatus {
+        Created,
+        InTransit,
+        Processing,
+        QualityCheck,
+        Finished,
+        Delivered
+    }
 
     /// @notice Roles assigned to registered supply chain participants.
-    enum ActorRole { None, Extractor, Smelter, Manufacturer, OEM, Distributor, Certifier, Auditor }
+    enum ActorRole {
+        None,
+        Extractor,
+        Smelter,
+        Manufacturer,
+        OEM,
+        Distributor,
+        Certifier,
+        Auditor
+    }
 
     /// @notice Compliance certificate categories.
-    enum CertificateType { Origin, Quality, Sustainability, ISO9001, ISO14001, RMI, ITSCI, ConflictFree }
+    enum CertificateType {
+        Origin,
+        Quality,
+        Sustainability,
+        ISO9001,
+        ISO14001,
+        RMI,
+        ITSCI,
+        ConflictFree
+    }
 
     /// @notice Validity state of a certificate.
-    enum CertificateStatus { Valid, Expired, Revoked }
+    enum CertificateStatus {
+        Valid,
+        Expired,
+        Revoked
+    }
 
     /// @notice State of a material transfer between actors.
-    enum TransferStatus { Pending, Accepted, Rejected }
+    enum TransferStatus {
+        Pending,
+        Accepted,
+        Rejected
+    }
 
     /// @notice Approval lifecycle of an actor registration request.
-    enum ActorStatus { Pending, Approved, Rejected, Canceled }
+    enum ActorStatus {
+        Pending,
+        Approved,
+        Rejected,
+        Canceled
+    }
 
     // =========================================================================
     // Structs
@@ -40,13 +77,13 @@ contract IndustrialTraceability {
     struct Material {
         uint256 id;
         address creator;
-        string mineralType;     // "Cobalt", "Coltan", "Tantalum", "Gold"
-        string origin;          // Mine location or facility name
+        string mineralType; // "Cobalt", "Coltan", "Tantalum", "Gold"
+        string origin; // Mine location or facility name
         uint256 quantity;
-        string unit;            // "kg", "tons", "g"
+        string unit; // "kg", "tons", "g"
         uint256 dateCreated;
         MaterialStatus status;
-        uint256[] parentIds;    // Empty for raw extraction; parent material IDs for derived materials
+        uint256[] parentIds; // Empty for raw extraction; parent material IDs for derived materials
         uint256[] certificateIds;
         uint256[] processIds;
     }
@@ -55,13 +92,13 @@ contract IndustrialTraceability {
     struct Process {
         uint256 id;
         uint256 materialId;
-        string processType;     // "Extraction", "Smelting", "Refining", "ComponentFabrication", "Assembly", "QualityCheck"
-        address plant;          // Address of the facility operator
+        string processType; // "Extraction", "Smelting", "Refining", "ComponentFabrication", "Assembly", "QualityCheck"
+        address plant; // Address of the facility operator
         string plantLocation;
         uint256 timestamp;
         uint256 inputQuantity;
         uint256 outputQuantity; // Must be <= inputQuantity (waste = input - output)
-        string metadata;        // JSON string for additional process details
+        string metadata; // JSON string for additional process details
     }
 
     /// @notice A compliance certificate anchored on-chain for a material.
@@ -69,13 +106,13 @@ contract IndustrialTraceability {
         uint256 id;
         uint256 materialId;
         CertificateType certificateType;
-        string issuer;          // Issuing organization name ("RMI", "ITSCI", etc.)
+        string issuer; // Issuing organization name ("RMI", "ITSCI", etc.)
         address issuerAddress;
-        string documentHash;    // SHA-256 of the certificate PDF
+        string documentHash; // SHA-256 of the certificate PDF
         uint256 issuedDate;
         uint256 expiryDate;
         CertificateStatus status;
-        string ipfsCID;         // Pinata CID — format: "ipfs://Qm..."
+        string ipfsCID; // Pinata CID — format: "ipfs://Qm..."
     }
 
     /// @notice A registered supply chain participant.
@@ -86,7 +123,7 @@ contract IndustrialTraceability {
         string location;
         bool isActive;
         bool isCertifiedIssuer; // True if authorized by admin to issue certificates on-chain
-        ActorStatus status;     // Registration lifecycle state
+        ActorStatus status; // Registration lifecycle state
     }
 
     /// @notice A custody transfer request between two actors for a material.
@@ -179,7 +216,9 @@ contract IndustrialTraceability {
     event ProcessRecorded(uint256 indexed processId, uint256 indexed materialId, string processType, address plant);
     event MaterialStatusChanged(uint256 indexed materialId, MaterialStatus newStatus);
     event MaterialTransferred(uint256 indexed materialId, address indexed from, address indexed to);
-    event CertificateIssued(uint256 indexed certificateId, uint256 indexed materialId, CertificateType certType, address issuer);
+    event CertificateIssued(
+        uint256 indexed certificateId, uint256 indexed materialId, CertificateType certType, address issuer
+    );
     event CertificateRevoked(uint256 indexed certificateId, string reason);
     event ActorRegistered(address indexed actorAddress, string name, ActorRole role);
     event ActorApproved(address indexed actorAddress);
@@ -203,11 +242,11 @@ contract IndustrialTraceability {
     uint256 private _transferCounter;
 
     // Core storage
-    mapping(uint256 => Material)    private _materials;
-    mapping(uint256 => Process)     private _processes;
+    mapping(uint256 => Material) private _materials;
+    mapping(uint256 => Process) private _processes;
     mapping(uint256 => Certificate) private _certificates;
-    mapping(uint256 => Transfer)    private _transfers;
-    mapping(address => Actor)       private _actors;
+    mapping(uint256 => Transfer) private _transfers;
+    mapping(address => Actor) private _actors;
 
     /// @notice Tracks the current owner (custodian) of each material.
     ///         Updated on transfer acceptance. Initially set to the creator.
@@ -269,11 +308,7 @@ contract IndustrialTraceability {
     /// @param _name     Human-readable name of the actor or organization.
     /// @param _role     ActorRole enum value (must not be None).
     /// @param _location Textual description of the actor's location.
-    function registerActor(
-        string memory _name,
-        ActorRole _role,
-        string memory _location
-    ) external {
+    function registerActor(string memory _name, ActorRole _role, string memory _location) external {
         // Checks
         if (_actors[msg.sender].actorAddress != address(0)) revert ActorAlreadyRegistered(msg.sender);
         if (bytes(_name).length == 0) revert EmptyString("name");
@@ -379,12 +414,11 @@ contract IndustrialTraceability {
     /// @param _quantity    Quantity of material (must be > 0).
     /// @param _unit        Unit of measurement: "kg", "tons", or "g".
     /// @return materialId  The ID of the newly created material.
-    function createMaterial(
-        string memory _mineralType,
-        string memory _origin,
-        uint256 _quantity,
-        string memory _unit
-    ) external onlyActiveActor returns (uint256 materialId) {
+    function createMaterial(string memory _mineralType, string memory _origin, uint256 _quantity, string memory _unit)
+        external
+        onlyActiveActor
+        returns (uint256 materialId)
+    {
         // Checks
         if (bytes(_mineralType).length == 0) revert EmptyString("mineralType");
         if (bytes(_origin).length == 0) revert EmptyString("origin");
@@ -463,10 +497,11 @@ contract IndustrialTraceability {
     ///         Only the current material owner may call this.
     /// @param _materialId The ID of the material to update.
     /// @param _newStatus  The new MaterialStatus value to set.
-    function updateMaterialStatus(
-        uint256 _materialId,
-        MaterialStatus _newStatus
-    ) external onlyActiveActor onlyMaterialOwner(_materialId) {
+    function updateMaterialStatus(uint256 _materialId, MaterialStatus _newStatus)
+        external
+        onlyActiveActor
+        onlyMaterialOwner(_materialId)
+    {
         // Checks — onlyMaterialOwner modifier covers existence and ownership.
 
         // Effects
@@ -557,11 +592,12 @@ contract IndustrialTraceability {
     /// @param _to         Address of the intended new custodian.
     /// @param _quantity   Quantity being transferred (must be > 0 and <= material quantity).
     /// @return transferId The ID of the newly created transfer request.
-    function requestTransfer(
-        uint256 _materialId,
-        address _to,
-        uint256 _quantity
-    ) external onlyActiveActor onlyMaterialOwner(_materialId) returns (uint256 transferId) {
+    function requestTransfer(uint256 _materialId, address _to, uint256 _quantity)
+        external
+        onlyActiveActor
+        onlyMaterialOwner(_materialId)
+        returns (uint256 transferId)
+    {
         // Checks
         if (_to == address(0)) revert ZeroAddress();
         if (_quantity == 0) revert ZeroQuantity();
@@ -628,13 +664,10 @@ contract IndustrialTraceability {
     /// @notice Returns a transfer record by its ID.
     /// @param _transferId The ID of the transfer to retrieve.
     /// @return The Transfer struct for the given ID.
-    function getTransfer(uint256 _transferId)
-        external
-        view
-        returns (Transfer memory)
-    {
-        if (_transferId == 0 || _transferId > _transferCounter)
+    function getTransfer(uint256 _transferId) external view returns (Transfer memory) {
+        if (_transferId == 0 || _transferId > _transferCounter) {
             revert TransferNotFound(_transferId);
+        }
         return _transfers[_transferId];
     }
 
@@ -693,10 +726,7 @@ contract IndustrialTraceability {
     ///         Only the original issuer or the admin may revoke.
     /// @param _certificateId The ID of the certificate to revoke.
     /// @param _reason        Human-readable explanation for the revocation.
-    function revokeCertificate(
-        uint256 _certificateId,
-        string memory _reason
-    ) external {
+    function revokeCertificate(uint256 _certificateId, string memory _reason) external {
         // Checks
         Certificate storage cert = _certificates[_certificateId];
         if (cert.id == 0) revert CertificateNotFound(_certificateId);
@@ -716,11 +746,7 @@ contract IndustrialTraceability {
     /// @param _certificateId The ID of the certificate to verify.
     /// @return isValid True if the certificate status is Valid and not expired.
     /// @return status  The current CertificateStatus (may reflect auto-detected expiry).
-    function verifyCertificate(uint256 _certificateId)
-        external
-        view
-        returns (bool isValid, CertificateStatus status)
-    {
+    function verifyCertificate(uint256 _certificateId) external view returns (bool isValid, CertificateStatus status) {
         if (_certificates[_certificateId].id == 0) revert CertificateNotFound(_certificateId);
         Certificate storage cert = _certificates[_certificateId];
 
@@ -749,13 +775,10 @@ contract IndustrialTraceability {
     /// @notice Returns a certificate record by its ID.
     /// @param _certificateId The ID of the certificate to retrieve.
     /// @return The Certificate struct for the given ID.
-    function getCertificate(uint256 _certificateId)
-        external
-        view
-        returns (Certificate memory)
-    {
-        if (_certificateId == 0 || _certificateId > _certificateCounter)
+    function getCertificate(uint256 _certificateId) external view returns (Certificate memory) {
+        if (_certificateId == 0 || _certificateId > _certificateCounter) {
             revert CertificateNotFound(_certificateId);
+        }
         return _certificates[_certificateId];
     }
 
@@ -773,11 +796,7 @@ contract IndustrialTraceability {
     function getFullTraceability(uint256 _materialId)
         external
         view
-        returns (
-            uint256[] memory ancestors,
-            Process[] memory processHistory,
-            Certificate[] memory certs
-        )
+        returns (uint256[] memory ancestors, Process[] memory processHistory, Certificate[] memory certs)
     {
         if (_materials[_materialId].id == 0) revert MaterialNotFound(_materialId);
         ancestors = _collectAncestors(_materialId);
@@ -807,7 +826,8 @@ contract IndustrialTraceability {
             uint256 current = queue[qHead++];
             bool seen = false;
             for (uint256 j = 0; j < visitedCount; j++) {
-                if (visited[j] == current) { seen = true; break; }
+                if (visited[j] == current) seen = true;
+                break;
             }
             if (seen) continue;
             visited[visitedCount++] = current;
@@ -914,7 +934,8 @@ contract IndustrialTraceability {
 
             bool seen = false;
             for (uint256 j = 0; j < visitedCount; j++) {
-                if (visited[j] == current) { seen = true; break; }
+                if (visited[j] == current) seen = true;
+                break;
             }
             if (seen) continue;
 
@@ -937,9 +958,8 @@ contract IndustrialTraceability {
             for (uint256 c = 0; c < certIds.length; c++) {
                 Certificate storage cert = _certificates[certIds[c]];
                 if (
-                    cert.certificateType == CertificateType.Origin &&
-                    cert.status != CertificateStatus.Revoked &&
-                    block.timestamp <= cert.expiryDate
+                    cert.certificateType == CertificateType.Origin && cert.status != CertificateStatus.Revoked
+                        && block.timestamp <= cert.expiryDate
                 ) {
                     hasValidOrigin = true;
                     break;

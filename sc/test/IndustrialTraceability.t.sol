@@ -8,13 +8,13 @@ contract IndustrialTraceabilityTest is Test {
     IndustrialTraceability public traceability;
 
     // Named test addresses — never address(1), address(2)
-    address public admin        = makeAddr("admin");
-    address public extractor    = makeAddr("extractor");
-    address public smelter      = makeAddr("smelter");
+    address public admin = makeAddr("admin");
+    address public extractor = makeAddr("extractor");
+    address public smelter = makeAddr("smelter");
     address public manufacturer = makeAddr("manufacturer");
-    address public oem          = makeAddr("oem");
-    address public certifier    = makeAddr("certifier");
-    address public auditor      = makeAddr("auditor");
+    address public oem = makeAddr("oem");
+    address public certifier = makeAddr("certifier");
+    address public auditor = makeAddr("auditor");
     address public unauthorized = makeAddr("unauthorized");
 
     // =========================================================================
@@ -36,7 +36,9 @@ contract IndustrialTraceabilityTest is Test {
         traceability.registerActor("Umicore Smelter", IndustrialTraceability.ActorRole.Smelter, "Hoboken, Belgium");
 
         vm.prank(manufacturer);
-        traceability.registerActor("Battery Cell Maker", IndustrialTraceability.ActorRole.Manufacturer, "Shenzhen, China");
+        traceability.registerActor(
+            "Battery Cell Maker", IndustrialTraceability.ActorRole.Manufacturer, "Shenzhen, China"
+        );
 
         vm.prank(oem);
         traceability.registerActor("Electronics OEM", IndustrialTraceability.ActorRole.OEM, "Cupertino, USA");
@@ -76,22 +78,24 @@ contract IndustrialTraceabilityTest is Test {
         traceability.registerActor("New Smelter", IndustrialTraceability.ActorRole.Smelter, "Berlin, Germany");
 
         IndustrialTraceability.Actor memory actor = traceability.getActor(newActor);
-        assertEq(actor.actorAddress, newActor,              "actorAddress mismatch");
-        assertEq(actor.name,         "New Smelter",         "name mismatch");
+        assertEq(actor.actorAddress, newActor, "actorAddress mismatch");
+        assertEq(actor.name, "New Smelter", "name mismatch");
         assertEq(uint256(actor.role), uint256(IndustrialTraceability.ActorRole.Smelter), "role mismatch");
-        assertEq(actor.location,     "Berlin, Germany",     "location mismatch");
+        assertEq(actor.location, "Berlin, Germany", "location mismatch");
         // After the approval flow patch, a freshly registered actor is Pending / isActive = false
         // until the admin calls approveActor().
-        assertFalse(actor.isActive,                         "isActive should be false before approval");
-        assertFalse(actor.isCertifiedIssuer,                "isCertifiedIssuer should be false");
+        assertFalse(actor.isActive, "isActive should be false before approval");
+        assertFalse(actor.isCertifiedIssuer, "isCertifiedIssuer should be false");
         // ActorStatus.Pending = 0
-        assertEq(uint256(actor.status), 0,                  "status should be Pending (0)");
+        assertEq(uint256(actor.status), 0, "status should be Pending (0)");
     }
 
     function test_RegisterActor_EmitsActorRegistered() public {
         address newActor = makeAddr("newActorEmit");
         vm.expectEmit(true, false, false, true);
-        emit IndustrialTraceability.ActorRegistered(newActor, "Emit Test Actor", IndustrialTraceability.ActorRole.Extractor);
+        emit IndustrialTraceability.ActorRegistered(
+            newActor, "Emit Test Actor", IndustrialTraceability.ActorRole.Extractor
+        );
         vm.prank(newActor);
         traceability.registerActor("Emit Test Actor", IndustrialTraceability.ActorRole.Extractor, "Test Location");
     }
@@ -100,9 +104,7 @@ contract IndustrialTraceabilityTest is Test {
         address newActor = makeAddr("noneRoleActor");
         vm.expectRevert(
             abi.encodeWithSelector(
-                IndustrialTraceability.NotAuthorizedRole.selector,
-                newActor,
-                IndustrialTraceability.ActorRole.None
+                IndustrialTraceability.NotAuthorizedRole.selector, newActor, IndustrialTraceability.ActorRole.None
             )
         );
         vm.prank(newActor);
@@ -110,23 +112,13 @@ contract IndustrialTraceabilityTest is Test {
     }
 
     function test_RevertWhen_DuplicateActorRegistration() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.ActorAlreadyRegistered.selector,
-                extractor
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.ActorAlreadyRegistered.selector, extractor));
         vm.prank(extractor);
         traceability.registerActor("Duplicate Extractor", IndustrialTraceability.ActorRole.Extractor, "Kolwezi, DRC");
     }
 
     function test_RevertWhen_UnregisteredActorCreatesMaterial() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.ActorNotFound.selector,
-                unauthorized
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.ActorNotFound.selector, unauthorized));
         vm.prank(unauthorized);
         traceability.createMaterial("Cobalt", "Unknown Mine", 100, "kg");
     }
@@ -139,12 +131,7 @@ contract IndustrialTraceabilityTest is Test {
     }
 
     function test_RevertWhen_NonAdminCertifiesIssuer() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotAuthorized.selector,
-                extractor
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotAuthorized.selector, extractor));
         vm.prank(extractor);
         traceability.certifyIssuer(smelter);
     }
@@ -164,12 +151,7 @@ contract IndustrialTraceabilityTest is Test {
     }
 
     function test_RevertWhen_NonAdminDeactivatesActor() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotAuthorized.selector,
-                extractor
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotAuthorized.selector, extractor));
         vm.prank(extractor);
         traceability.deactivateActor(smelter);
     }
@@ -178,12 +160,7 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(admin);
         traceability.deactivateActor(extractor);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.ActorNotActive.selector,
-                extractor
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.ActorNotActive.selector, extractor));
         vm.prank(extractor);
         traceability.createMaterial("Cobalt", "Kolwezi Mine", 100, "kg");
     }
@@ -208,7 +185,7 @@ contract IndustrialTraceabilityTest is Test {
         // Assert
         IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
         assertEq(uint256(actor.status), 0, "status should be Pending (0)");
-        assertFalse(actor.isActive,        "isActive should be false before approval");
+        assertFalse(actor.isActive, "isActive should be false before approval");
     }
 
     function test_RegisterActor_IsNotActiveUntilApproved() public {
@@ -218,12 +195,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.registerActor("Pending Extractor", IndustrialTraceability.ActorRole.Extractor, "Somewhere");
 
         // Act + Assert: attempting to create a material reverts with ActorNotActive
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.ActorNotActive.selector,
-                fresh
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.ActorNotActive.selector, fresh));
         vm.prank(fresh);
         traceability.createMaterial("Cobalt", "Mine", 100, "kg");
     }
@@ -241,7 +213,7 @@ contract IndustrialTraceabilityTest is Test {
         // Assert: status = Approved (1), isActive = true
         IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
         assertEq(uint256(actor.status), 1, "status should be Approved (1)");
-        assertTrue(actor.isActive,         "isActive should be true after approval");
+        assertTrue(actor.isActive, "isActive should be true after approval");
     }
 
     function test_ApproveActor_EmitsActorApproved() public {
@@ -264,12 +236,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.registerActor("Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
 
         // Act + Assert: non-admin tries to approve
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotAuthorized.selector,
-                unauthorized
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotAuthorized.selector, unauthorized));
         vm.prank(unauthorized);
         traceability.approveActor(fresh);
     }
@@ -283,12 +250,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.approveActor(fresh);
 
         // Act + Assert: second approveActor call reverts with InvalidActorStatus
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.InvalidActorStatus.selector,
-                fresh
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.InvalidActorStatus.selector, fresh));
         vm.prank(admin);
         traceability.approveActor(fresh);
     }
@@ -306,7 +268,7 @@ contract IndustrialTraceabilityTest is Test {
         // Assert: status = Rejected (2), isActive = false
         IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
         assertEq(uint256(actor.status), 2, "status should be Rejected (2)");
-        assertFalse(actor.isActive,        "isActive should be false after rejection");
+        assertFalse(actor.isActive, "isActive should be false after rejection");
     }
 
     function test_RejectActor_EmitsActorRejected() public {
@@ -329,12 +291,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.registerActor("Non-admin Reject Target", IndustrialTraceability.ActorRole.Extractor, "Mine");
 
         // Act + Assert: non-admin tries to reject
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotAuthorized.selector,
-                unauthorized
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotAuthorized.selector, unauthorized));
         vm.prank(unauthorized);
         traceability.rejectActor(fresh);
     }
@@ -348,12 +305,7 @@ contract IndustrialTraceabilityTest is Test {
         traceability.rejectActor(fresh);
 
         // Act + Assert: second rejectActor call reverts with InvalidActorStatus
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.InvalidActorStatus.selector,
-                fresh
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.InvalidActorStatus.selector, fresh));
         vm.prank(admin);
         traceability.rejectActor(fresh);
     }
@@ -373,7 +325,7 @@ contract IndustrialTraceabilityTest is Test {
         // Assert: status = Canceled (3), isActive = false
         IndustrialTraceability.Actor memory actor = traceability.getActor(fresh);
         assertEq(uint256(actor.status), 3, "status should be Canceled (3)");
-        assertFalse(actor.isActive,        "isActive should be false after deactivation");
+        assertFalse(actor.isActive, "isActive should be false after deactivation");
     }
 
     function test_ApprovedActorCanCreateMaterial() public {
@@ -390,8 +342,8 @@ contract IndustrialTraceabilityTest is Test {
 
         // Assert: material was created and stored correctly
         IndustrialTraceability.Material memory mat = traceability.getMaterial(materialId);
-        assertEq(mat.creator, fresh,   "creator should be the approved actor");
-        assertEq(mat.quantity, 100,    "quantity should be 100");
+        assertEq(mat.creator, fresh, "creator should be the approved actor");
+        assertEq(mat.quantity, 100, "quantity should be 100");
     }
 
     // =========================================================================
@@ -405,17 +357,17 @@ contract IndustrialTraceabilityTest is Test {
 
         IndustrialTraceability.Material memory mat = traceability.getMaterial(materialId);
 
-        assertEq(mat.id,          materialId,    "id mismatch");
-        assertEq(mat.creator,     extractor,     "creator mismatch");
-        assertEq(mat.mineralType, "Gold",        "mineralType mismatch");
-        assertEq(mat.origin,      "Kibali Mine", "origin mismatch");
-        assertEq(mat.quantity,    250,           "quantity mismatch");
-        assertEq(mat.unit,        "kg",          "unit mismatch");
+        assertEq(mat.id, materialId, "id mismatch");
+        assertEq(mat.creator, extractor, "creator mismatch");
+        assertEq(mat.mineralType, "Gold", "mineralType mismatch");
+        assertEq(mat.origin, "Kibali Mine", "origin mismatch");
+        assertEq(mat.quantity, 250, "quantity mismatch");
+        assertEq(mat.unit, "kg", "unit mismatch");
         assertGe(mat.dateCreated, tsBeforeCreate, "dateCreated should be >= tsBeforeCreate");
         assertEq(uint256(mat.status), uint256(IndustrialTraceability.MaterialStatus.Created), "status mismatch");
-        assertEq(mat.parentIds.length,      0, "parentIds should be empty for raw material");
+        assertEq(mat.parentIds.length, 0, "parentIds should be empty for raw material");
         assertEq(mat.certificateIds.length, 0, "certificateIds should be empty on creation");
-        assertEq(mat.processIds.length,     0, "processIds should be empty on creation");
+        assertEq(mat.processIds.length, 0, "processIds should be empty on creation");
     }
 
     function test_CreateMaterial_EmitsMaterialCreated() public {
@@ -445,8 +397,8 @@ contract IndustrialTraceabilityTest is Test {
         uint256 derivedId = traceability.createDerivedMaterial("Cobalt", parents, 450, "kg");
 
         IndustrialTraceability.Material memory mat = traceability.getMaterial(derivedId);
-        assertEq(mat.parentIds.length, 1,    "should have one parent");
-        assertEq(mat.parentIds[0],     1,    "parentId should be 1");
+        assertEq(mat.parentIds.length, 1, "should have one parent");
+        assertEq(mat.parentIds[0], 1, "parentId should be 1");
     }
 
     function test_CreateDerivedMaterial_MultipleParents_StoresAllParentIds() public {
@@ -473,9 +425,9 @@ contract IndustrialTraceabilityTest is Test {
         uint256 derivedId = traceability.createDerivedMaterial("Cobalt", parents, 700, "kg");
 
         IndustrialTraceability.Material memory mat = traceability.getMaterial(derivedId);
-        assertEq(mat.parentIds.length, 2,    "should have two parents");
-        assertEq(mat.parentIds[0],     1,    "first parentId should be 1");
-        assertEq(mat.parentIds[1],     m2,   "second parentId should be m2");
+        assertEq(mat.parentIds.length, 2, "should have two parents");
+        assertEq(mat.parentIds[0], 1, "first parentId should be 1");
+        assertEq(mat.parentIds[1], m2, "second parentId should be m2");
     }
 
     function test_CreateDerivedMaterial_EmitsDerivedMaterialCreated() public {
@@ -518,12 +470,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256[] memory parents = new uint256[](1);
         parents[0] = 9999; // does not exist
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.ParentMaterialNotFound.selector,
-                9999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.ParentMaterialNotFound.selector, 9999));
         vm.prank(extractor);
         traceability.createDerivedMaterial("Cobalt", parents, 100, "kg");
     }
@@ -534,13 +481,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256[] memory parents = new uint256[](1);
         parents[0] = 1;
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotMaterialOwner.selector,
-                smelter,
-                1
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotMaterialOwner.selector, smelter, 1));
         vm.prank(smelter);
         traceability.createDerivedMaterial("Cobalt", parents, 400, "kg");
     }
@@ -566,23 +507,22 @@ contract IndustrialTraceabilityTest is Test {
     function test_RecordProcess_StoresAllFields() public {
         uint256 tsBeforeRecord = block.timestamp;
         vm.prank(extractor);
-        uint256 processId = traceability.recordProcess(
-            1, "Extraction", "Kolwezi Plant", 500, 480, '{"shift":"morning"}'
-        );
+        uint256 processId =
+            traceability.recordProcess(1, "Extraction", "Kolwezi Plant", 500, 480, '{"shift":"morning"}');
 
         IndustrialTraceability.Process[] memory processes = traceability.getMaterialProcesses(1);
         assertEq(processes.length, 1, "should have one process");
 
         IndustrialTraceability.Process memory p = processes[0];
-        assertEq(p.id,             processId,             "id mismatch");
-        assertEq(p.materialId,     1,                     "materialId mismatch");
-        assertEq(p.processType,    "Extraction",          "processType mismatch");
-        assertEq(p.plant,          extractor,             "plant should be msg.sender");
-        assertEq(p.plantLocation,  "Kolwezi Plant",       "plantLocation mismatch");
-        assertGe(p.timestamp,      tsBeforeRecord,        "timestamp should be >= tsBeforeRecord");
-        assertEq(p.inputQuantity,  500,                   "inputQuantity mismatch");
-        assertEq(p.outputQuantity, 480,                   "outputQuantity mismatch");
-        assertEq(p.metadata,       '{"shift":"morning"}', "metadata mismatch");
+        assertEq(p.id, processId, "id mismatch");
+        assertEq(p.materialId, 1, "materialId mismatch");
+        assertEq(p.processType, "Extraction", "processType mismatch");
+        assertEq(p.plant, extractor, "plant should be msg.sender");
+        assertEq(p.plantLocation, "Kolwezi Plant", "plantLocation mismatch");
+        assertGe(p.timestamp, tsBeforeRecord, "timestamp should be >= tsBeforeRecord");
+        assertEq(p.inputQuantity, 500, "inputQuantity mismatch");
+        assertEq(p.outputQuantity, 480, "outputQuantity mismatch");
+        assertEq(p.metadata, '{"shift":"morning"}', "metadata mismatch");
     }
 
     function test_RecordProcess_EmitsProcessRecorded() public {
@@ -600,41 +540,24 @@ contract IndustrialTraceabilityTest is Test {
 
         IndustrialTraceability.Process[] memory processes = traceability.getMaterialProcesses(1);
         assertEq(processes.length, 2, "should have two processes");
-        assertEq(processes[0].processType, "Extraction",   "first process type mismatch");
+        assertEq(processes[0].processType, "Extraction", "first process type mismatch");
         assertEq(processes[1].processType, "QualityCheck", "second process type mismatch");
     }
 
     function test_RevertWhen_NonOwnerRecordsProcess() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotMaterialOwner.selector,
-                smelter,
-                1
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotMaterialOwner.selector, smelter, 1));
         vm.prank(smelter);
         traceability.recordProcess(1, "Smelting", "Hoboken Plant", 500, 450, "{}");
     }
 
     function test_RevertWhen_RecordProcess_NonExistentMaterial() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.MaterialNotFound.selector,
-                9999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.MaterialNotFound.selector, 9999));
         vm.prank(extractor);
         traceability.recordProcess(9999, "Extraction", "Plant", 100, 90, "{}");
     }
 
     function test_RevertWhen_OutputQuantityExceedsInput() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.OutputExceedsInput.selector,
-                100,
-                200
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.OutputExceedsInput.selector, 100, 200));
         vm.prank(extractor);
         traceability.recordProcess(1, "Extraction", "Plant", 100, 200, "{}");
     }
@@ -662,24 +585,13 @@ contract IndustrialTraceabilityTest is Test {
     }
 
     function test_RevertWhen_NonOwnerUpdatesStatus() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotMaterialOwner.selector,
-                smelter,
-                1
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotMaterialOwner.selector, smelter, 1));
         vm.prank(smelter);
         traceability.updateMaterialStatus(1, IndustrialTraceability.MaterialStatus.Processing);
     }
 
     function test_RevertWhen_UpdateStatus_NonExistentMaterial() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.MaterialNotFound.selector,
-                9999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.MaterialNotFound.selector, 9999));
         vm.prank(extractor);
         traceability.updateMaterialStatus(9999, IndustrialTraceability.MaterialStatus.Processing);
     }
@@ -755,24 +667,13 @@ contract IndustrialTraceabilityTest is Test {
     }
 
     function test_RevertWhen_NonOwnerRequestsTransfer() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotMaterialOwner.selector,
-                smelter,
-                1
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotMaterialOwner.selector, smelter, 1));
         vm.prank(smelter);
         traceability.requestTransfer(1, manufacturer, 500);
     }
 
     function test_RevertWhen_TransferNonExistentMaterial() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.MaterialNotFound.selector,
-                9999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.MaterialNotFound.selector, 9999));
         vm.prank(extractor);
         traceability.requestTransfer(9999, smelter, 100);
     }
@@ -783,12 +684,7 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(smelter);
         traceability.acceptTransfer(transferId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.TransferNotPending.selector,
-                transferId
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.TransferNotPending.selector, transferId));
         vm.prank(smelter);
         traceability.acceptTransfer(transferId);
     }
@@ -799,12 +695,7 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(smelter);
         traceability.acceptTransfer(transferId);
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.TransferNotPending.selector,
-                transferId
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.TransferNotPending.selector, transferId));
         vm.prank(extractor);
         traceability.rejectTransfer(transferId);
     }
@@ -814,11 +705,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 transferId = traceability.requestTransfer(1, smelter, 500);
 
         vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotTransferRecipient.selector,
-                manufacturer,
-                transferId
-            )
+            abi.encodeWithSelector(IndustrialTraceability.NotTransferRecipient.selector, manufacturer, transferId)
         );
         vm.prank(manufacturer);
         traceability.acceptTransfer(transferId);
@@ -834,21 +721,16 @@ contract IndustrialTraceabilityTest is Test {
         IndustrialTraceability.Transfer memory t = traceability.getTransfer(transferId);
 
         // Assert: every field of the returned struct matches what was supplied to requestTransfer.
-        assertEq(t.from,       extractor,                                                         "from address mismatch");
-        assertEq(t.to,         smelter,                                                           "to address mismatch");
-        assertEq(t.materialId, 1,                                                                 "materialId mismatch");
-        assertEq(t.quantity,   500,                                                               "quantity mismatch");
-        assertEq(uint256(t.status), uint256(IndustrialTraceability.TransferStatus.Pending),       "status should be Pending");
+        assertEq(t.from, extractor, "from address mismatch");
+        assertEq(t.to, smelter, "to address mismatch");
+        assertEq(t.materialId, 1, "materialId mismatch");
+        assertEq(t.quantity, 500, "quantity mismatch");
+        assertEq(uint256(t.status), uint256(IndustrialTraceability.TransferStatus.Pending), "status should be Pending");
     }
 
     function test_RevertWhen_GetTransfer_NonExistentId() public {
         // Act + Assert: querying a transfer ID that was never created must revert with TransferNotFound.
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.TransferNotFound.selector,
-                999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.TransferNotFound.selector, 999));
         traceability.getTransfer(999);
     }
 
@@ -875,38 +757,30 @@ contract IndustrialTraceabilityTest is Test {
 
         vm.prank(certifier);
         uint256 certId = traceability.issueCertificate(
-            1,
-            IndustrialTraceability.CertificateType.Origin,
-            "RMI",
-            "0xdeadbeef",
-            "ipfs://QmSomeCID",
-            expiryDate
+            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xdeadbeef", "ipfs://QmSomeCID", expiryDate
         );
 
         IndustrialTraceability.Certificate[] memory certs = traceability.getMaterialCertificates(1);
         assertEq(certs.length, 1, "should have one certificate");
 
         IndustrialTraceability.Certificate memory c = certs[0];
-        assertEq(c.id,         certId,                                                       "id mismatch");
-        assertEq(c.materialId, 1,                                                             "materialId mismatch");
-        assertEq(uint256(c.certificateType), uint256(IndustrialTraceability.CertificateType.Origin), "certType mismatch");
-        assertEq(c.issuer,         "RMI",                "issuer mismatch");
-        assertEq(c.issuerAddress,  certifier,            "issuerAddress mismatch");
-        assertEq(c.documentHash,   "0xdeadbeef",         "documentHash mismatch");
-        assertGe(c.issuedDate,     tsBeforeIssue,        "issuedDate should be >= tsBeforeIssue");
-        assertEq(c.expiryDate,     expiryDate,           "expiryDate mismatch");
+        assertEq(c.id, certId, "id mismatch");
+        assertEq(c.materialId, 1, "materialId mismatch");
+        assertEq(
+            uint256(c.certificateType), uint256(IndustrialTraceability.CertificateType.Origin), "certType mismatch"
+        );
+        assertEq(c.issuer, "RMI", "issuer mismatch");
+        assertEq(c.issuerAddress, certifier, "issuerAddress mismatch");
+        assertEq(c.documentHash, "0xdeadbeef", "documentHash mismatch");
+        assertGe(c.issuedDate, tsBeforeIssue, "issuedDate should be >= tsBeforeIssue");
+        assertEq(c.expiryDate, expiryDate, "expiryDate mismatch");
         assertEq(uint256(c.status), uint256(IndustrialTraceability.CertificateStatus.Valid), "status should be Valid");
-        assertEq(c.ipfsCID,        "ipfs://QmSomeCID",   "ipfsCID mismatch");
+        assertEq(c.ipfsCID, "ipfs://QmSomeCID", "ipfsCID mismatch");
     }
 
     function test_IssueCertificate_EmitsCertificateIssued() public {
         vm.expectEmit(true, true, false, true);
-        emit IndustrialTraceability.CertificateIssued(
-            1,
-            1,
-            IndustrialTraceability.CertificateType.Origin,
-            certifier
-        );
+        emit IndustrialTraceability.CertificateIssued(1, 1, IndustrialTraceability.CertificateType.Origin, certifier);
         vm.prank(certifier);
         traceability.issueCertificate(
             1,
@@ -946,12 +820,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 expiryDate = block.timestamp + 365 days;
         vm.prank(certifier);
         uint256 certId = traceability.issueCertificate(
-            1,
-            IndustrialTraceability.CertificateType.Origin,
-            "RMI",
-            "0xhash",
-            "ipfs://QmCID",
-            expiryDate
+            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xhash", "ipfs://QmCID", expiryDate
         );
 
         // Warp past expiry
@@ -966,18 +835,21 @@ contract IndustrialTraceabilityTest is Test {
         _issueOriginCertificate(1);
         vm.prank(certifier);
         traceability.issueCertificate(
-            1,
-            IndustrialTraceability.CertificateType.RMI,
-            "RMI",
-            "0xhash2",
-            "ipfs://QmCID2",
-            block.timestamp + 200 days
+            1, IndustrialTraceability.CertificateType.RMI, "RMI", "0xhash2", "ipfs://QmCID2", block.timestamp + 200 days
         );
 
         IndustrialTraceability.Certificate[] memory certs = traceability.getMaterialCertificates(1);
         assertEq(certs.length, 2, "should have two certificates");
-        assertEq(uint256(certs[0].certificateType), uint256(IndustrialTraceability.CertificateType.Origin), "first cert type mismatch");
-        assertEq(uint256(certs[1].certificateType), uint256(IndustrialTraceability.CertificateType.RMI),    "second cert type mismatch");
+        assertEq(
+            uint256(certs[0].certificateType),
+            uint256(IndustrialTraceability.CertificateType.Origin),
+            "first cert type mismatch"
+        );
+        assertEq(
+            uint256(certs[1].certificateType),
+            uint256(IndustrialTraceability.CertificateType.RMI),
+            "second cert type mismatch"
+        );
     }
 
     function test_GetCertificate_ReturnsCorrectData() public {
@@ -985,56 +857,40 @@ contract IndustrialTraceabilityTest is Test {
         uint256 expiryDate = block.timestamp + 365 days;
         vm.prank(certifier);
         uint256 certId = traceability.issueCertificate(
-            1,
-            IndustrialTraceability.CertificateType.Origin,
-            "RMI",
-            "0xgetcerthash",
-            "ipfs://QmGetCertCID",
-            expiryDate
+            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xgetcerthash", "ipfs://QmGetCertCID", expiryDate
         );
 
         // Act: retrieve the certificate directly by its ID.
         IndustrialTraceability.Certificate memory c = traceability.getCertificate(certId);
 
         // Assert: every field matches what was supplied to issueCertificate.
-        assertEq(c.id,         certId,                                                                  "id mismatch");
-        assertEq(c.materialId, 1,                                                                       "materialId mismatch");
-        assertEq(uint256(c.certificateType), uint256(IndustrialTraceability.CertificateType.Origin),    "certificateType mismatch");
-        assertEq(c.issuer,         "RMI",                                                               "issuer mismatch");
-        assertEq(c.issuerAddress,  certifier,                                                           "issuerAddress mismatch");
-        assertEq(c.documentHash,   "0xgetcerthash",                                                     "documentHash mismatch");
-        assertEq(c.expiryDate,     expiryDate,                                                          "expiryDate mismatch");
-        assertEq(uint256(c.status), uint256(IndustrialTraceability.CertificateStatus.Valid),            "status should be Valid");
-        assertEq(c.ipfsCID,        "ipfs://QmGetCertCID",                                               "ipfsCID mismatch");
+        assertEq(c.id, certId, "id mismatch");
+        assertEq(c.materialId, 1, "materialId mismatch");
+        assertEq(
+            uint256(c.certificateType),
+            uint256(IndustrialTraceability.CertificateType.Origin),
+            "certificateType mismatch"
+        );
+        assertEq(c.issuer, "RMI", "issuer mismatch");
+        assertEq(c.issuerAddress, certifier, "issuerAddress mismatch");
+        assertEq(c.documentHash, "0xgetcerthash", "documentHash mismatch");
+        assertEq(c.expiryDate, expiryDate, "expiryDate mismatch");
+        assertEq(uint256(c.status), uint256(IndustrialTraceability.CertificateStatus.Valid), "status should be Valid");
+        assertEq(c.ipfsCID, "ipfs://QmGetCertCID", "ipfsCID mismatch");
     }
 
     function test_RevertWhen_GetCertificate_InvalidId() public {
         // Act + Assert: ID 0 must revert (sentinel for non-existent).
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.CertificateNotFound.selector,
-                0
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.CertificateNotFound.selector, 0));
         traceability.getCertificate(0);
 
         // Act + Assert: ID 9999 must revert (counter never reached that value).
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.CertificateNotFound.selector,
-                9999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.CertificateNotFound.selector, 9999));
         traceability.getCertificate(9999);
     }
 
     function test_RevertWhen_NonCertifiedIssuerIssuesCertificate() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotCertifiedIssuer.selector,
-                extractor
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotCertifiedIssuer.selector, extractor));
         vm.prank(extractor);
         traceability.issueCertificate(
             1,
@@ -1047,12 +903,7 @@ contract IndustrialTraceabilityTest is Test {
     }
 
     function test_RevertWhen_IssueCertificate_NonExistentMaterial() public {
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.MaterialNotFound.selector,
-                9999
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.MaterialNotFound.selector, 9999));
         vm.prank(certifier);
         traceability.issueCertificate(
             9999,
@@ -1069,12 +920,7 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(certifier);
         traceability.revokeCertificate(certId, "First revocation");
 
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.CertificateAlreadyRevoked.selector,
-                certId
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.CertificateAlreadyRevoked.selector, certId));
         vm.prank(certifier);
         traceability.revokeCertificate(certId, "Second revocation attempt");
     }
@@ -1083,12 +929,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 certId = _issueOriginCertificate(1);
 
         // smelter is neither the issuer nor admin
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                IndustrialTraceability.NotAuthorized.selector,
-                smelter
-            )
-        );
+        vm.expectRevert(abi.encodeWithSelector(IndustrialTraceability.NotAuthorized.selector, smelter));
         vm.prank(smelter);
         traceability.revokeCertificate(certId, "Unauthorized revocation attempt");
     }
@@ -1104,9 +945,9 @@ contract IndustrialTraceabilityTest is Test {
             IndustrialTraceability.Certificate[] memory certs
         ) = traceability.getFullTraceability(1);
 
-        assertEq(ancestors.length,      0, "raw material should have no ancestors");
+        assertEq(ancestors.length, 0, "raw material should have no ancestors");
         assertEq(processHistory.length, 0, "raw material with no processes should have empty processHistory");
-        assertEq(certs.length,          0, "raw material with no certs should have empty certs array");
+        assertEq(certs.length, 0, "raw material with no certs should have empty certs array");
     }
 
     function test_GetFullTraceability_DerivedMaterial_ReturnsParentIds() public {
@@ -1122,14 +963,10 @@ contract IndustrialTraceabilityTest is Test {
         vm.prank(smelter);
         uint256 derivedId = traceability.createDerivedMaterial("Cobalt", parents, 450, "kg");
 
-        (
-            uint256[] memory ancestors,
-            ,
+        (uint256[] memory ancestors,,) = traceability.getFullTraceability(derivedId);
 
-        ) = traceability.getFullTraceability(derivedId);
-
-        assertEq(ancestors.length, 1,   "derived material should have one ancestor");
-        assertEq(ancestors[0],     1,   "ancestor should be material #1");
+        assertEq(ancestors.length, 1, "derived material should have one ancestor");
+        assertEq(ancestors[0], 1, "ancestor should be material #1");
     }
 
     function test_VerifyOriginChain_WithValidOriginCert_ReturnsTrue() public {
@@ -1150,12 +987,7 @@ contract IndustrialTraceabilityTest is Test {
         uint256 expiryDate = block.timestamp + 365 days;
         vm.prank(certifier);
         traceability.issueCertificate(
-            1,
-            IndustrialTraceability.CertificateType.Origin,
-            "RMI",
-            "0xhash",
-            "ipfs://QmCID",
-            expiryDate
+            1, IndustrialTraceability.CertificateType.Origin, "RMI", "0xhash", "ipfs://QmCID", expiryDate
         );
 
         vm.warp(expiryDate + 1);
@@ -1214,11 +1046,11 @@ contract IndustrialTraceabilityTest is Test {
 
         assertEq(traceability.getMaterialCertificates(1).length, 2, "Material #1 should have 2 certs");
         {
-            (bool ov, ) = traceability.verifyCertificate(_sc_originCertId);
+            (bool ov,) = traceability.verifyCertificate(_sc_originCertId);
             assertTrue(ov, "Origin cert should be valid");
         }
         {
-            (bool rv, ) = traceability.verifyCertificate(rmiCertId);
+            (bool rv,) = traceability.verifyCertificate(rmiCertId);
             assertTrue(rv, "RMI cert should be valid");
         }
 
@@ -1238,22 +1070,21 @@ contract IndustrialTraceabilityTest is Test {
 
         {
             IndustrialTraceability.Material memory m2mat = traceability.getMaterial(_sc_m2);
-            assertEq(m2mat.parentIds.length, 1,             "Material #2 should have one parent");
-            assertEq(m2mat.parentIds[0],     1,             "Material #2 parent should be #1");
-            assertEq(m2mat.origin,           "Kolwezi Mine","Material #2 should inherit origin from #1");
+            assertEq(m2mat.parentIds.length, 1, "Material #2 should have one parent");
+            assertEq(m2mat.parentIds[0], 1, "Material #2 parent should be #1");
+            assertEq(m2mat.origin, "Kolwezi Mine", "Material #2 should inherit origin from #1");
         }
 
         // Step 6 — Smelter records smelting process on Material #2
         vm.prank(smelter);
-        _sc_processId = traceability.recordProcess(
-            _sc_m2, "Smelting", "Hoboken Plant", 450, 420, '{"temperature":"1200C"}'
-        );
+        _sc_processId =
+            traceability.recordProcess(_sc_m2, "Smelting", "Hoboken Plant", 450, 420, '{"temperature":"1200C"}');
 
         {
             IndustrialTraceability.Process[] memory procs = traceability.getMaterialProcesses(_sc_m2);
-            assertEq(procs.length,          1,          "Material #2 should have one process");
-            assertEq(procs[0].id,           _sc_processId, "processId mismatch");
-            assertEq(procs[0].processType,  "Smelting", "processType mismatch");
+            assertEq(procs.length, 1, "Material #2 should have one process");
+            assertEq(procs[0].id, _sc_processId, "processId mismatch");
+            assertEq(procs[0].processType, "Smelting", "processType mismatch");
         }
 
         // Step 7 — Transfer Material #2 smelter → manufacturer
@@ -1280,7 +1111,7 @@ contract IndustrialTraceabilityTest is Test {
             block.timestamp + 365 days
         );
 
-        (bool cfv, ) = traceability.verifyCertificate(_sc_cfCertId);
+        (bool cfv,) = traceability.verifyCertificate(_sc_cfCertId);
         assertTrue(cfv, "ConflictFree cert on #3 should be valid");
     }
 
@@ -1297,24 +1128,25 @@ contract IndustrialTraceabilityTest is Test {
         bool foundM1 = false;
         for (uint256 i = 0; i < ancestors.length; i++) {
             if (ancestors[i] == _sc_m2) foundM2 = true;
-            if (ancestors[i] == 1)      foundM1 = true;
+            if (ancestors[i] == 1) foundM1 = true;
         }
         assertTrue(foundM2, "ancestors should contain Material #2");
         assertTrue(foundM1, "ancestors should contain Material #1 as grandparent");
 
         bool foundSmeltingProcess = false;
         for (uint256 i = 0; i < processHistory.length; i++) {
-            if (processHistory[i].id == _sc_processId) { foundSmeltingProcess = true; break; }
+            if (processHistory[i].id == _sc_processId) foundSmeltingProcess = true;
+            break;
         }
         assertTrue(foundSmeltingProcess, "processHistory should contain the smelting process");
 
-        bool foundOriginCert   = false;
+        bool foundOriginCert = false;
         bool foundConflictFree = false;
         for (uint256 i = 0; i < allCerts.length; i++) {
-            if (allCerts[i].id == _sc_originCertId) foundOriginCert   = true;
-            if (allCerts[i].id == _sc_cfCertId)     foundConflictFree = true;
+            if (allCerts[i].id == _sc_originCertId) foundOriginCert = true;
+            if (allCerts[i].id == _sc_cfCertId) foundConflictFree = true;
         }
-        assertTrue(foundOriginCert,   "allCerts should contain Origin cert from Material #1");
+        assertTrue(foundOriginCert, "allCerts should contain Origin cert from Material #1");
         assertTrue(foundConflictFree, "allCerts should contain ConflictFree cert from Material #3");
 
         // Step 11 — verifyOriginChain(m3) requires Origin cert on every node.
