@@ -33,3 +33,6 @@ sc/broadcast/**/31337/
 
 # Local pre-publication audit
 PUBLISH_AUDIT.md
+
+# Unfinished AI session log, kept locally
+docs/ai-workflow/IA.md
