@@ -27,7 +27,7 @@ graph TB
     end
 
     subgraph Blockchain["Blockchain"]
-        Contract["IndustrialTraceability.sol\n(Solidity ^0.8.20 · OpenZeppelin)"]
+        Contract["IndustrialTraceability.sol\n(Solidity ^0.8.20 · custom access control)"]
         AnvilSepolia["Anvil  localhost:8545  Chain ID 31337\n─────────────────────────\nSepolia  (production submission)"]
         Contract --- AnvilSepolia
     end
@@ -74,7 +74,7 @@ When a supply chain actor (Extractor, Smelter, Manufacturer, OEM, Certifier, etc
 transaction — registering a mineral batch, recording a process, or issuing a conflict-free
 certificate — MetaMask signs the payload in the browser and `ethers.js v6` relays it to
 `IndustrialTraceability.sol` running on Anvil (local) or Sepolia (production submission).
-The contract validates role-based access via OpenZeppelin `AccessControl`, mutates state,
+The contract checks the caller with its own modifiers (admin, active actor, certified issuer), mutates state,
 and emits a typed event (`MaterialCreated`, `CertificateIssued`, etc.) that is permanently
 anchored on-chain.
 

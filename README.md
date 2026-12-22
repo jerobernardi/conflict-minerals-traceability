@@ -1,236 +1,146 @@
-# Electronics Supply Chain Traceability Platform
+# Conflict Minerals Traceability
 
-**TFM 3 — Trazabilidad Industrial y Certificaciones con Blockchain**
-Máster en Blockchain · Solo project by Jeronimo Bernardi
+[![CI](https://github.com/jerobernardi/conflict-minerals-traceability/actions/workflows/ci.yml/badge.svg)](https://github.com/jerobernardi/conflict-minerals-traceability/actions/workflows/ci.yml)
 
-A decentralized platform for tracing conflict minerals through the electronics supply chain. It records the journey of raw materials (cobalt, coltan, tantalum, gold) from extraction through smelting, manufacturing, and final assembly, with on-chain certificate verification at each stage.
+Traces minerals from the mine to the finished electronic product, with custody and compliance certificates recorded on Ethereum.
 
----
+Master's thesis in blockchain development by Jeronimo Bernardi: a Solidity contract, a Next.js app and an MCP server for Foundry.
 
-## Problem it Solves
+![Traceability graph of an EV battery pack back to two cobalt mines](docs/assets/03-trace.png)
 
-Companies like Apple, Samsung, and Intel are legally required under the **EU Conflict Minerals Regulation (2021/821)** to prove their sourced minerals are conflict-free. Current verification is paper-based, slow, and trivially falsifiable. This platform anchors compliance certificates on-chain so any actor can verify authenticity without trusting a central authority — eliminating the possibility of retroactive document fraud.
+## The problem
 
-Minerals tracked: **Cobalt · Coltan · Tantalum · Gold**
+Tin, tantalum, tungsten and gold can finance armed groups in the regions where they are mined. Since 1 January 2021, [Regulation (EU) 2017/821](https://eur-lex.europa.eu/eli/reg/2017/821/oj) requires EU importers of these minerals and metals to carry out supply chain due diligence. Cobalt is not covered by that regulation, but it raises similar sourcing concerns and is part of the demo data.
 
----
+The evidence usually travels as documents between companies that do not share a system, so it is hard to check whether a certificate was altered, revoked or belongs to another batch.
 
-## Reference Project
+This project records each batch, transformation, change of custody and certificate on-chain. Anyone can walk a product back to its origin and compare a PDF certificate with the hash its issuer registered. The contract proves who recorded what and when; it cannot prove that the statement about the physical world is true.
 
-Inspired by [TimberChain](https://github.com/timberchain), a blockchain-based timber supply chain traceability system. This project adapts and extends that concept to the electronics/minerals domain with a significantly broader actor model, certificate lifecycle management, and a graph-based lineage visualizer.
+## How it works
 
----
+```mermaid
+flowchart LR
+    Actor([Supply chain actor]) --> UI[Next.js app]
+    UI -- "signs with MetaMask" --> SC[IndustrialTraceability.sol]
+    UI -- "certificate PDF" --> UP["/api/upload"]
+    UP --> IPFS[(IPFS via Pinata)]
+    SC -- "events, polled by /api/sync" --> DB[(MongoDB index)]
+    DB --> API[API routes] --> UI
+    SC -- "lineage query" --> API
+    Dev([AI coding agent]) --> MCP[MCP server] -- "forge, cast, anvil" --> SC
+```
 
-## Technologies Used
+1. An actor registers with a role (extractor, smelter, manufacturer, OEM, distributor, certifier or auditor) and the admin approves it.
+2. Approved actors create batches and derive new materials from the ones they own, which builds a graph of parents and children.
+3. Custody changes in two steps: the owner requests a transfer and the recipient accepts or rejects it.
+4. A certified issuer uploads a PDF to IPFS and registers its SHA-256 hash, CID and expiry date. It can later revoke the certificate with a reason.
 
-| Layer | Technology | Version |
-|---|---|---|
-| Smart contracts | Solidity | `^0.8.20` |
-| Contract framework | Foundry (forge + cast + anvil) | latest |
-| Contract standards | OpenZeppelin AccessControl | latest |
-| Frontend runtime | Node.js | v20 |
-| Frontend framework | Next.js (App Router) | 16.x |
-| Language | TypeScript (strict mode) | 5.x |
-| Styling | Tailwind CSS + Shadcn UI | latest |
-| Web3 library | ethers.js | v6 |
-| Wallet | MetaMask (`window.ethereum`) | — |
-| Graph visualization | Cytoscape.js + cytoscape-dagre | latest |
-| Database | MongoDB + Mongoose ODM | latest |
-| IPFS / file storage | Pinata SDK | latest |
-| Local blockchain | Anvil | Chain ID `31337` |
-| Testnet | Sepolia | Chain ID `11155111` |
-| AI integration | MCP server (forge/cast/anvil) | custom |
+The chain is the source of truth. MongoDB is an index for fast lists and can be rebuilt from events at any time.
 
----
+More detail: [architecture](docs/arquitectura.md) and [data flow](docs/flujo-datos.md), [security notes](docs/security.md).
 
-## Architecture
+## Stack
 
-See [`docs/arquitectura.md`](docs/arquitectura.md) for the full architecture diagram including:
-- Smart contract layer and actor/material/certificate data model
-- Next.js App Router structure with React Context state management
-- MongoDB off-chain index via `/api/sync` polling
-- Pinata IPFS integration for certificate PDF storage
-- MCP server wiring Claude Code to the Foundry CLI
+| Part | Technology |
+|---|---|
+| [`sc/`](sc) | Solidity 0.8.30, Foundry |
+| [`web/`](web) | Next.js 16, TypeScript (strict), ethers v6, Tailwind CSS, shadcn/ui, Cytoscape.js, MongoDB with Mongoose, Pinata |
+| [`mcp/`](mcp) | MCP server that exposes `forge`, `cast` and `anvil` to AI agents |
 
-Data flow: [`docs/flujo-datos.md`](docs/flujo-datos.md)
+## Quickstart
 
----
-
-## Installation & Configuration
-
-### Prerequisites
-
-- Node.js v20
-- [Foundry](https://book.getfoundry.sh/getting-started/installation) (`curl -L https://foundry.paradigm.xyz | bash`)
-- MongoDB running locally on port `27017`
-- MetaMask browser extension
-
-### 1. Clone the repository
+You need [Foundry](https://getfoundry.sh), Node.js 22, a MongoDB instance and MetaMask. With Docker, MongoDB is one command:
 
 ```bash
-git clone <repo-url>
+docker run -d --name minerals-mongo -p 127.0.0.1:27017:27017 mongo:7
+```
+
+Then:
+
+```bash
+git clone https://github.com/jerobernardi/conflict-minerals-traceability.git
 cd conflict-minerals-traceability
+./setup.sh      # starts Anvil, deploys the contract, writes web/.env.local, starts the app
+./seed.sh       # loads 6 actors, 10 materials, 10 transfers and 7 certificates
 ```
 
-### 2. Smart contracts
+Open http://localhost:3000, add the Anvil network to MetaMask (RPC `http://127.0.0.1:8545`, chain ID 31337) and import one of the [test accounts](docs/test-accounts.md). `./teardown.sh` stops what `setup.sh` started. Set `ANVIL_PORT` and `WEB_PORT` if the default ports are taken.
+
+Uploading certificate PDFs also needs Pinata keys in `web/.env.local`; everything else works without them.
+
+<details>
+<summary>Step by step, without the scripts</summary>
 
 ```bash
-cd sc
-forge install
-forge build
-forge test   # 78 tests should pass
-```
-
-### 3. Frontend
-
-```bash
-cd web
-npm install
-cp .env.local.example .env.local
-# Fill in .env.local — see section below
-```
-
-### 4. MCP server
-
-```bash
-cd mcp
-npm install
-npm run build
-```
-
-### 5. Environment variables (`web/.env.local`)
-
-```bash
-# Blockchain
-NEXT_PUBLIC_CONTRACT_ADDRESS=0x...        # filled after deploy
-NEXT_PUBLIC_CHAIN_ID=31337
-NEXT_PUBLIC_RPC_URL=http://localhost:8545
-
-# MongoDB
-MONGODB_URI=mongodb://localhost:27017/electronics-traceability
-
-# Pinata (IPFS)
-PINATA_API_KEY=your_key_here
-PINATA_SECRET_KEY=your_secret_here
-PINATA_GATEWAY=https://gateway.pinata.cloud
-
-# Admin
-NEXT_PUBLIC_ADMIN_ADDRESS=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
-```
-
-### 6. Start local node and deploy
-
-```bash
-# Terminal 1 — start Anvil
+# Terminal 1
 anvil
 
-# Terminal 2 — deploy contract
+# Terminal 2: build and deploy with Anvil's public account 0 (local testing only)
 cd sc
+forge install foundry-rs/forge-std@v1.15.0 --no-git
+export PRIVATE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 forge script script/Deploy.s.sol --rpc-url http://localhost:8545 --broadcast
 
-# Copy the deployed address into web/.env.local → NEXT_PUBLIC_CONTRACT_ADDRESS
+cd ../web
+npm ci
+cp .env.local.example .env.local   # set NEXT_PUBLIC_CONTRACT_ADDRESS to the deployed address
+npm run dev
 ```
 
-### 7. Start the frontend
+</details>
+
+## Tests
 
 ```bash
-cd web
-npm run dev
-# App available at http://localhost:3000
+cd sc  && forge test                                        # 99 tests
+cd web && npm run lint && npm run typecheck && npm test     # 603 tests
 ```
 
----
-
-## Smart Contracts Deployed
-
-| Network | Address | Explorer |
-|---|---|---|
-| Sepolia Testnet | `0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a` | `https://sepolia.etherscan.io/address/0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a` |
-| Local (Anvil) | Set at runtime | — |
-
-**Contract:** `IndustrialTraceability.sol`
-- 23 public/external functions
-- 14 events
-- 22 custom errors (gas-efficient typed errors)
-- 78 Forge tests passing
-
----
-
-## Use Cases
-
-### 1. Actor Registration & Approval
-An actor (Extractor, Smelter, Manufacturer, OEM, Distributor, Certifier, or Auditor) registers on-chain. The Admin reviews and approves or rejects the registration. Only approved actors can perform supply chain operations.
-
-### 2. Mineral Batch Creation
-An approved Extractor creates a mineral batch on-chain, recording material type, quantity, origin location, and metadata CID. This creates the root node of the traceability DAG.
-
-### 3. Process Recording
-Actors record transformation processes (Smelting, Refining, ComponentFabrication, Assembly, QualityCheck) against input materials. Input/output quantities are recorded, with the difference representing waste/merma.
-
-### 4. Material Transfer
-Ownership of a material is transferred between supply chain actors. Each transfer is recorded as an immutable on-chain event.
-
-### 5. Certificate Issuance & Verification
-A Certifier uploads a compliance PDF to IPFS via Pinata, computing its SHA-256 hash. The certificate (type, document hash, IPFS CID, expiry) is recorded on-chain against a material. Any party can verify the certificate without contacting the issuer by recomputing the hash and querying the contract.
-
----
+The contract suite includes fuzz tests and stateful invariants, such as "only the current owner can hand over a material". Coverage of the contract is 99.6% of lines and 97.1% of branches. CI runs both suites and the production build.
 
 ## Screenshots
 
-Located in `./docs/assets`:
-
-| File | Description |
+| | |
 |---|---|
-| `01-dashboard.png` | Main dashboard — supply chain overview |
-| `02-actor-registration.png` | Actor registration form |
-| `02-admin-actor-management.png` | Admin actor approval panel |
-| `03-trace.png` | Cytoscape.js traceability DAG visualization |
-| `05-certification.png` | Certificate issuance and verification flow |
+| ![Dashboard](docs/assets/01-dashboard.png) | ![Actor approval](docs/assets/02-admin-actor-management.png) |
+| Dashboard | Actor approval by the admin |
+| ![Actor registration](docs/assets/02-actor-registration.png) | ![Certificates](docs/assets/05-certification.png) |
+| Actor registration | Certificates |
 
----
+The companies, batches and certificates shown are demo data. They do not describe real business relationships.
 
-## Technical Diagrams
+## Sepolia deployment
 
-- **Architecture:** [`docs/arquitectura.md`](docs/arquitectura.md) — system layers, component interactions, data flow
-- **Data flow:** [`docs/flujo-datos.md`](docs/flujo-datos.md) — end-to-end lifecycle of a mineral from extraction to OEM assembly with certificate verification
+[`0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a`](https://sepolia.etherscan.io/address/0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a)
 
----
+This is the version delivered for the thesis (commit `6b4f668`). It does not include the later fixes listed in the [security notes](docs/security.md), and its source is not verified on Etherscan yet. To verify it:
 
-## Demo Video
+```bash
+git checkout 6b4f668
+cd sc
+forge verify-contract 0x52Bc340e1C739CEC8B6cb943e58251DEd1D6Bd6a \
+  src/IndustrialTraceability.sol:IndustrialTraceability \
+  --chain sepolia --compiler-version 0.8.30 \
+  --num-of-optimizations 200 --evm-version prague \
+  --etherscan-api-key "$ETHERSCAN_API_KEY" --watch
+```
 
-`[PENDING_RECORDING]`
+## Limitations and future work
 
----
+- **Not production ready.** The contract has had no external audit and the API has no authentication. See the [security notes](docs/security.md).
+- **Polling indexer.** `/api/sync` scans events on demand, so lists can lag behind the chain. A dedicated indexer or a WebSocket listener would fix it.
+- **No upgradeability.** A fix requires a new deployment, and there is no migration path for existing data.
+- **No mass balance.** The contract does not check that the output of a process is consistent with its inputs across the graph, or consume parent materials.
+- **Roles are only partly enforced on-chain.** Any approved actor can create materials; only certificate issuance is restricted.
+- **Single admin key** that approves every actor. A multisig or a consortium vote would remove that point of trust.
+- **No end-to-end tests.** Web tests mock the wallet, the contract and the database.
 
-## Innovations vs Base Skeleton
+## Credits
 
-| Feature | Description |
-|---|---|
-| **Actor approval flow** | Three-state `ActorStatus` (Pending / Approved / Rejected) with on-chain admin approval gate — beyond a simple role assignment |
-| **MCP server** | Custom MCP server wraps `forge`, `cast`, and `anvil` CLI as MCP tools, enabling Claude Code to compile, test, and deploy contracts programmatically. Required academic deliverable. |
-| **Dual certificate anchoring** | SHA-256 hash of the PDF stored on-chain + IPFS CID via Pinata. Verifiable without trusting any off-chain store. |
-| **Cytoscape.js DAG visualization** | Interactive directed acyclic graph of material ancestry using Cytoscape.js with `dagre` hierarchical layout. Nodes are clickable for detail inspection. |
-| **MongoDB off-chain index** | `/api/sync` polling route uses `contract.queryFilter()` to index all on-chain events into MongoDB, enabling fast queries without scanning the chain at render time. |
-| **22 typed custom errors** | All revert conditions use Solidity custom errors (`error NotAuthorized(address, ActorRole)`) instead of revert strings — lower gas cost, structured error decoding. |
+Inspired by TimberChain, a timber supply chain traceability project, adapted here to minerals and electronics.
 
----
-
-## AI Tools Usage
-
-- **Claude (claude.ai + Claude Code):** Primary development agent across all modules — smart contracts, tests, frontend, MCP server, and documentation.
-- **MCP server integration:** The custom MCP server enabled Claude Code to call `forge build`, `forge test`, `cast call`, and `anvil` directly within the IDE context, closing the loop between code generation and contract verification.
-- **Full session log:** See [`IA.md`](IA.md) for per-session breakdowns, error patterns, and time estimates.
-
----
-
-## Author
-
-**Jeronimo Bernardi**
-TFM 3 — Trazabilidad Industrial y Certificaciones con Blockchain
-Máster en Blockchain
-
----
+Built with AI assistance, which the Master's programme asked to document: see [IA.md](IA.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)
