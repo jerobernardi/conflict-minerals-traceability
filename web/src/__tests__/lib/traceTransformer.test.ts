@@ -57,22 +57,22 @@ function makeGraph(nodeCount: number, edgeCount: number): TraceGraph {
 }
 
 /** Returns a minimal IProcess for the given materialId. */
-function makeProcess(materialId: bigint, id: bigint = 1n): IProcess {
+function makeProcess(materialId: bigint, id: bigint = BigInt(1)): IProcess {
   return {
     id,
     materialId,
     processType: "Extraction",
     plant: "0xabc",
     plantLocation: "Kolwezi, DRC",
-    timestamp: 1000n,
-    inputQuantity: 500n,
-    outputQuantity: 490n,
+    timestamp: BigInt(1000),
+    inputQuantity: BigInt(500),
+    outputQuantity: BigInt(490),
     metadata: "{}",
   };
 }
 
 /** Returns a minimal ICertificate for the given materialId. */
-function makeCertificate(materialId: bigint, id: bigint = 1n): ICertificate {
+function makeCertificate(materialId: bigint, id: bigint = BigInt(1)): ICertificate {
   return {
     id,
     materialId,
@@ -81,8 +81,8 @@ function makeCertificate(materialId: bigint, id: bigint = 1n): ICertificate {
     issuer: "RMI",
     issuerAddress: "0xabc",
     documentHash: "abc123",
-    issuedDate: 1000n,
-    expiryDate: 9999999n,
+    issuedDate: BigInt(1000),
+    expiryDate: BigInt(9999999),
     // CertificateStatus.Valid = 0  (DECISION 7)
     status: 0 as ICertificate["status"],
     ipfsCID: "ipfs://QmTest",
@@ -110,14 +110,14 @@ describe("buildCyElements", () => {
     const elements = buildCyElements(graph);
 
     const nodeElements = elements.filter((el) => el.group === "nodes");
-    expect(nodeElements[0].data.id).toBe("1");
-    expect(nodeElements[1].data.id).toBe("2");
+    expect(nodeElements[0]!.data.id).toBe("1");
+    expect(nodeElements[1]!.data.id).toBe("2");
   });
 
   it("hasCertificates is false when no certificate matches the materialId", () => {
     const graph = makeGraph(2, 0);
     // Certificate for materialId=99 — not in the nodes
-    graph.certificates = [makeCertificate(99n)];
+    graph.certificates = [makeCertificate(BigInt(99))];
 
     const elements = buildCyElements(graph);
     const nodeElements = elements.filter((el) => el.group === "nodes");
@@ -130,7 +130,7 @@ describe("buildCyElements", () => {
   it("hasCertificates is true only for the node whose materialId matches", () => {
     const graph = makeGraph(3, 0);
     // Only materialId=2 gets a certificate
-    graph.certificates = [makeCertificate(2n)];
+    graph.certificates = [makeCertificate(BigInt(2))];
 
     const elements = buildCyElements(graph);
     const nodeElements = elements.filter((el) => el.group === "nodes");
@@ -148,9 +148,9 @@ describe("buildCyElements", () => {
     const graph = makeGraph(2, 0);
     // Two processes for node 1, one process for node 2
     graph.processes = [
-      makeProcess(1n, 1n),
-      makeProcess(1n, 2n),
-      makeProcess(2n, 3n),
+      makeProcess(BigInt(1), BigInt(1)),
+      makeProcess(BigInt(1), BigInt(2)),
+      makeProcess(BigInt(2), BigInt(3)),
     ];
 
     const elements = buildCyElements(graph);
@@ -165,12 +165,12 @@ describe("buildCyElements", () => {
 
   it("processCount is 0 when no process matches the materialId", () => {
     const graph = makeGraph(1, 0);
-    graph.processes = [makeProcess(99n)];
+    graph.processes = [makeProcess(BigInt(99))];
 
     const elements = buildCyElements(graph);
     const nodeElements = elements.filter((el) => el.group === "nodes");
 
-    expect((nodeElements[0].data as { processCount: number }).processCount).toBe(0);
+    expect((nodeElements[0]!.data as { processCount: number }).processCount).toBe(0);
   });
 
   it("edge id format is 'e-{parentId}-{childId}'", () => {
@@ -178,19 +178,19 @@ describe("buildCyElements", () => {
     const elements = buildCyElements(graph);
     const edgeElements = elements.filter((el) => el.group === "edges");
 
-    expect(edgeElements[0].data.id).toBe("e-1-2");
-    expect(edgeElements[1].data.id).toBe("e-2-3");
+    expect(edgeElements[0]!.data.id).toBe("e-1-2");
+    expect(edgeElements[1]!.data.id).toBe("e-2-3");
   });
 
   it("edge source and target match TraceEdge parentId/childId as strings", () => {
     const graph = makeGraph(3, 0);
-    graph.edges = [{ parentId: 5n, childId: 42n }];
+    graph.edges = [{ parentId: BigInt(5), childId: BigInt(42) }];
 
     const elements = buildCyElements(graph);
     const edgeElements = elements.filter((el) => el.group === "edges");
 
-    expect(edgeElements[0].data.id).toBe("e-5-42");
-    const edgeData = edgeElements[0].data as { source: string; target: string };
+    expect(edgeElements[0]!.data.id).toBe("e-5-42");
+    const edgeData = edgeElements[0]!.data as { source: string; target: string };
     expect(edgeData.source).toBe("5");
     expect(edgeData.target).toBe("42");
   });

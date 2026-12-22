@@ -281,7 +281,7 @@ describe("useTraceability", () => {
         expect(result.current.data).not.toBeNull();
       });
 
-      const node = result.current.data!.nodes[0];
+      const node = result.current.data!.nodes[0]!;
       expect(typeof node.materialId).toBe("bigint");
       expect(node.materialId).toBe(BigInt("12345678901234567890"));
     });
@@ -298,7 +298,7 @@ describe("useTraceability", () => {
         expect(result.current.data).not.toBeNull();
       });
 
-      const edge = result.current.data!.edges[0];
+      const edge = result.current.data!.edges[0]!;
       expect(typeof edge.parentId).toBe("bigint");
       expect(typeof edge.childId).toBe("bigint");
       expect(edge.parentId).toBe(BigInt(5));
@@ -316,7 +316,7 @@ describe("useTraceability", () => {
         expect(result.current.data).not.toBeNull();
       });
 
-      const proc = result.current.data!.processes[0];
+      const proc = result.current.data!.processes[0]!;
       expect(typeof proc.id).toBe("bigint");
       expect(typeof proc.materialId).toBe("bigint");
       expect(typeof proc.timestamp).toBe("bigint");
@@ -338,7 +338,7 @@ describe("useTraceability", () => {
         expect(result.current.data).not.toBeNull();
       });
 
-      const cert = result.current.data!.certificates[0];
+      const cert = result.current.data!.certificates[0]!;
       expect(typeof cert.id).toBe("bigint");
       expect(typeof cert.materialId).toBe("bigint");
       expect(typeof cert.issuedDate).toBe("bigint");
@@ -359,7 +359,7 @@ describe("useTraceability", () => {
         expect(result.current.data).not.toBeNull();
       });
 
-      const node = result.current.data!.nodes[0];
+      const node = result.current.data!.nodes[0]!;
       expect(node.mineralType).toBe("Cobalt");
       expect(node.origin).toBe("DRC Mine");
       expect(node.quantity).toBe(500);
@@ -607,7 +607,7 @@ describe("useTraceability", () => {
       });
 
       // The node's materialId in graph2 is "2" — parsed to BigInt(2).
-      expect(result.current.data!.nodes[0].materialId).toBe(BigInt(2));
+      expect(result.current.data!.nodes[0]!.materialId).toBe(BigInt(2));
     });
 
     it("clears data when materialId is set back to null", async () => {

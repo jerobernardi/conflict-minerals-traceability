@@ -5,7 +5,7 @@
  * Verifies defaults, ABI shape, and address typing — no ethers calls made here.
  */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 describe("CONTRACT_CONFIG", () => {
   // Store original env values so each test runs in a clean environment.

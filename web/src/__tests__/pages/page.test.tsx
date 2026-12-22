@@ -19,6 +19,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
+import type { Web3ContextValue } from "@/types";
 import { useRouter } from "next/navigation";
 import HomePage from "@/app/page";
 
@@ -109,8 +110,8 @@ const mockConnectedWallet = {
   disconnect: vi.fn(),
   isConnecting: false,
   error: null,
-  provider: {},
-  signer: {},
+  provider: {} as unknown as Web3ContextValue["provider"],
+  signer: {} as unknown as Web3ContextValue["signer"],
   chainId: 31337,
 };
 

@@ -10,6 +10,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useMaterials } from "./useMaterials";
 import type { IMongoMaterial } from "@/types";
 
+/** The hook calls /api/sync before every read; its response body is ignored. */
+const SYNC_RESPONSE = { json: async () => ({ data: null, error: null }) };
+
 // ---------------------------------------------------------------------------
 // Fixture
 // ---------------------------------------------------------------------------
@@ -63,7 +66,7 @@ describe("useMaterials", () => {
     const material = makeMaterial();
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({
+      vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
         json: async () => ({ data: [material], error: null }),
       })
     );
@@ -79,7 +82,7 @@ describe("useMaterials", () => {
   });
 
   it("calls /api/materials without query param when no address is given", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce({
+    const fetchMock = vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
       json: async () => ({ data: [], error: null }),
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -96,7 +99,7 @@ describe("useMaterials", () => {
 
   it("calls /api/materials?owner=... when an address is given", async () => {
     const address = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
-    const fetchMock = vi.fn().mockResolvedValueOnce({
+    const fetchMock = vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
       json: async () => ({ data: [], error: null }),
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -114,7 +117,7 @@ describe("useMaterials", () => {
   it("sets error when the API returns an error payload", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({
+      vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
         json: async () => ({ data: null, error: "Database unavailable" }),
       })
     );
@@ -143,7 +146,7 @@ describe("useMaterials", () => {
   it("returns empty array when API returns data: null without an error field", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({
+      vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
         json: async () => ({ data: null, error: null }),
       })
     );
@@ -160,9 +163,11 @@ describe("useMaterials", () => {
     const material = makeMaterial();
     const fetchMock = vi
       .fn()
+      .mockResolvedValueOnce(SYNC_RESPONSE)
       .mockResolvedValueOnce({
         json: async () => ({ data: [], error: null }),
       })
+      .mockResolvedValueOnce(SYNC_RESPONSE)
       .mockResolvedValueOnce({
         json: async () => ({ data: [material], error: null }),
       });
@@ -181,7 +186,7 @@ describe("useMaterials", () => {
       expect(result.current.materials).toEqual([material])
     );
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("does not update state after unmount (no AbortError surfaced as an error)", async () => {

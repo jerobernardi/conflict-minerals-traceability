@@ -30,7 +30,7 @@ const refs = vi.hoisted(() => ({
 // ---------------------------------------------------------------------------
 vi.mock("ethers", () => {
   // Must be a regular `function`, NOT an arrow function, to be newable.
-  // eslint-disable-next-line prefer-arrow-callback
+   
   const ContractSpy = vi.fn(function MockContract(
     this: Record<string, unknown>
   ) {
@@ -108,7 +108,7 @@ describe("getContract", () => {
   });
 
   it("should accept a Provider and return a Contract instance", () => {
-    const fakeProvider = { _isProvider: true } as Parameters<typeof getContract>[0];
+    const fakeProvider = { _isProvider: true } as unknown as Parameters<typeof getContract>[0];
     const contract = getContract(fakeProvider);
 
     expect(ethers.Contract).toHaveBeenCalledTimes(1);
@@ -117,7 +117,7 @@ describe("getContract", () => {
   });
 
   it("should accept a Signer and return a Contract instance", () => {
-    const fakeSigner = { _isSigner: true } as Parameters<typeof getContract>[0];
+    const fakeSigner = { _isSigner: true } as unknown as Parameters<typeof getContract>[0];
     const contract = getContract(fakeSigner);
 
     expect(ethers.Contract).toHaveBeenCalledTimes(1);
@@ -151,7 +151,7 @@ describe("getMaterial", () => {
   });
 
   it("should call contract.getFunction('getMaterial') with the correct materialId", async () => {
-    const fakeProvider = {} as Parameters<typeof getContract>[0];
+    const fakeProvider = {} as Parameters<typeof getMaterial>[0];
     await getMaterial(fakeProvider, MATERIAL_ID);
 
     expect(refs.getFunction).toHaveBeenCalledWith("getMaterial");
@@ -159,7 +159,7 @@ describe("getMaterial", () => {
   });
 
   it("should return a typed IMaterial object with all fields mapped correctly", async () => {
-    const fakeProvider = {} as Parameters<typeof getContract>[0];
+    const fakeProvider = {} as Parameters<typeof getMaterial>[0];
     const result = await getMaterial(fakeProvider, MATERIAL_ID);
 
     expect(result.id).toBe(BigInt(1));
@@ -178,7 +178,7 @@ describe("getMaterial", () => {
   it("should map parentIds as bigint array when non-empty", async () => {
     setupContractCall({ ...RAW_MATERIAL, parentIds: [BigInt(3), BigInt(7)] });
 
-    const fakeProvider = {} as Parameters<typeof getContract>[0];
+    const fakeProvider = {} as Parameters<typeof getMaterial>[0];
     const result = await getMaterial(fakeProvider, MATERIAL_ID);
 
     expect(result.parentIds).toEqual([BigInt(3), BigInt(7)]);
@@ -265,7 +265,7 @@ describe("createMaterial", () => {
     await createMaterial(fakeSigner, "Gold", "Mali Mine", BigInt(100), "g");
 
     const callArgs = refs.getFunctionCallable.mock.calls[0];
-    expect(typeof callArgs[2]).toBe("bigint");
+    expect(typeof callArgs![2]).toBe("bigint");
   });
 
   it("should return a receipt after awaiting confirmation", async () => {

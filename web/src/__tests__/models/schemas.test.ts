@@ -23,13 +23,13 @@ import { describe, it, expect, vi, beforeAll } from "vitest";
 // ---------------------------------------------------------------------------
 vi.mock("mongoose", () => {
   // Must be a regular `function`, NOT an arrow function, to be newable with `new Schema(...)`.
-  // eslint-disable-next-line prefer-arrow-callback
-  const Schema = vi.fn(function MockSchema(
-    this: Record<string, unknown>
-  ) {
-    this.index = vi.fn().mockReturnThis();
-  });
-  Schema.Types = { ObjectId: "ObjectId" };
+   
+  const Schema = Object.assign(
+    vi.fn(function MockSchema(this: Record<string, unknown>) {
+      this.index = vi.fn().mockReturnThis();
+    }),
+    { Types: { ObjectId: "ObjectId" } }
+  );
 
   return {
     default: {
@@ -146,7 +146,7 @@ describe("TransferModel", () => {
 // ---------------------------------------------------------------------------
 
 describe("models barrel export", () => {
-  it("should export all five models from @/models", async () => {
+  it("should export every model from @/models", async () => {
     const models = await import("@/models");
 
     // type-only re-exports erase at runtime; filter to defined values only.
@@ -154,8 +154,9 @@ describe("models barrel export", () => {
       (key) => models[key as keyof typeof models] !== undefined
     );
 
-    // Expected: MaterialModel, ProcessModel, CertificateModel, ActorModel, TransferModel, SyncStateModel
-    expect(valueKeys).toHaveLength(6);
+    // Expected: MaterialModel, ProcessModel, CertificateModel, ActorModel, TransferModel,
+    // SyncStateModel, CertificateRequestModel
+    expect(valueKeys).toHaveLength(7);
   });
 
   it("should export MaterialModel from @/models", async () => {

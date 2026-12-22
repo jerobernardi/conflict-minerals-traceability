@@ -36,6 +36,7 @@ function makeProfileResponse(address = ADDRESS): ProfileResponse {
       location: "DRC",
       isActive: true,
       isCertifiedIssuer: false,
+      status: 1, // ActorStatus.Approved
       blockNumber: 10,
       transactionHash: "0xaaa",
       indexedAt: new Date().toISOString() as unknown as Date,

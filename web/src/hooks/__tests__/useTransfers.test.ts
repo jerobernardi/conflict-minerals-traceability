@@ -15,6 +15,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useTransfers } from "@/hooks/useTransfers";
 import type { IMongoTransfer } from "@/types";
 
+/** The hook calls /api/sync before every read; its response body is ignored. */
+const SYNC_RESPONSE = { json: async () => ({ data: null, error: null }) };
+
 // ---------------------------------------------------------------------------
 // Fixtures
 // ---------------------------------------------------------------------------
@@ -40,7 +43,7 @@ function makeTransfer(overrides: Partial<IMongoTransfer> = {}): IMongoTransfer {
 
 /** Returns a mock fetch response that resolves with the given payload. */
 function mockFetch(data: IMongoTransfer[], error: string | null = null) {
-  return vi.fn().mockResolvedValueOnce({
+  return vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
     json: async () => ({ data, error }),
   });
 }
@@ -195,7 +198,7 @@ describe("useTransfers", () => {
   it("test_SetsError_WhenAPIReturnsErrorPayload", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValueOnce({
+      vi.fn().mockResolvedValueOnce(SYNC_RESPONSE).mockResolvedValueOnce({
         json: async () => ({ data: null, error: "Database unavailable" }),
       })
     );
@@ -223,7 +226,7 @@ describe("useTransfers", () => {
   });
 
   it("test_SetsFallbackError_WhenFetchThrowsNonError", async () => {
-    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+     
     vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce("string error"));
 
     const { result } = renderHook(() => useTransfers(ADDRESS));
@@ -264,9 +267,11 @@ describe("useTransfers", () => {
 
     const fetchMock = vi
       .fn()
+      .mockResolvedValueOnce(SYNC_RESPONSE)
       .mockResolvedValueOnce({
         json: async () => ({ data: [firstTransfer], error: null }),
       })
+      .mockResolvedValueOnce(SYNC_RESPONSE)
       .mockResolvedValueOnce({
         json: async () => ({ data: [firstTransfer, secondTransfer], error: null }),
       });
@@ -286,7 +291,7 @@ describe("useTransfers", () => {
       expect(result.current.incoming).toHaveLength(2)
     );
 
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("test_RefetchIsStableFunction", () => {

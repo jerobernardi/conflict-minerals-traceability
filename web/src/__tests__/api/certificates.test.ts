@@ -215,7 +215,7 @@ describe("GET /api/certificates", () => {
     );
     await GET(request);
 
-    const queryArg = refs.certificateFind.mock.calls[0][0] as Record<string, unknown>;
+    const queryArg = refs.certificateFind.mock.calls[0]![0] as Record<string, unknown>;
     expect(queryArg).not.toHaveProperty("status");
   });
 
@@ -228,7 +228,7 @@ describe("GET /api/certificates", () => {
     );
     await GET(request);
 
-    const queryArg = refs.certificateFind.mock.calls[0][0] as Record<string, unknown>;
+    const queryArg = refs.certificateFind.mock.calls[0]![0] as Record<string, unknown>;
     expect(queryArg).not.toHaveProperty("certificateType");
   });
 
@@ -248,7 +248,7 @@ describe("GET /api/certificates", () => {
 
   it("should return 500 with fallback message when a non-Error is thrown", async () => {
     refs.certificateFind.mockImplementation(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
+       
       throw undefined;
     });
 
@@ -269,7 +269,7 @@ describe("GET /api/certificates", () => {
     );
     await GET(request);
 
-    const queryArg = refs.certificateFind.mock.calls[0][0] as Record<string, unknown>;
+    const queryArg = refs.certificateFind.mock.calls[0]![0] as Record<string, unknown>;
     // materialId is stored as a string in MongoDB (bigint serialized)
     expect(typeof queryArg.materialId).toBe("string");
     expect(queryArg.materialId).toBe("42");

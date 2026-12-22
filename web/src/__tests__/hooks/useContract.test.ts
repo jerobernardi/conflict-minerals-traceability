@@ -42,7 +42,7 @@ const ethersRefs = vi.hoisted(() => ({
 vi.mock("ethers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("ethers")>();
   // JsonRpcProvider must be a regular function (not arrow) to be newable.
-  // eslint-disable-next-line prefer-arrow-callback
+   
   ethersRefs.JsonRpcProviderSpy = vi.fn(function MockJsonRpcProvider(
     this: Record<string, unknown>
   ) {
@@ -165,10 +165,10 @@ describe("useContract", () => {
     expect(ethersRefs.JsonRpcProviderSpy).toHaveBeenCalledTimes(1);
     // getContract must receive an instance of the fallback provider.
     expect(mockGetContract).toHaveBeenCalledTimes(1);
-    const providerPassedToGetContract = mockGetContract.mock.calls[0][0];
+    const providerPassedToGetContract = mockGetContract.mock.calls[0]![0];
     // The constructed instance has the sentinel fields we assigned in the mock.
     expect(
-      (providerPassedToGetContract as Record<string, unknown>)._isMockRpcProvider
+      (providerPassedToGetContract as unknown as Record<string, unknown>)._isMockRpcProvider
     ).toBe(true);
   });
 

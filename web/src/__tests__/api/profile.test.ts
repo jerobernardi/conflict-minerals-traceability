@@ -432,21 +432,21 @@ describe("GET /api/profile", () => {
       await GET(request);
 
       // Verify ActorModel.findOne was called with a case-insensitive regex
-      const actorQuery = refs.actorFindOne.mock.calls[0][0] as {
+      const actorQuery = refs.actorFindOne.mock.calls[0]![0] as {
         actorAddress: RegExp;
       };
       expect(actorQuery.actorAddress).toBeInstanceOf(RegExp);
       expect(actorQuery.actorAddress.flags).toContain("i");
 
       // Verify MaterialModel.find was called with a case-insensitive regex for creator
-      const materialQuery = refs.materialFind.mock.calls[0][0] as {
+      const materialQuery = refs.materialFind.mock.calls[0]![0] as {
         creator: RegExp;
       };
       expect(materialQuery.creator).toBeInstanceOf(RegExp);
       expect(materialQuery.creator.flags).toContain("i");
 
       // Verify TransferModel.find was called with a case-insensitive regex for from
-      const transferQuery = refs.transferFind.mock.calls[0][0] as {
+      const transferQuery = refs.transferFind.mock.calls[0]![0] as {
         from: RegExp;
       };
       expect(transferQuery.from).toBeInstanceOf(RegExp);
@@ -482,7 +482,7 @@ describe("GET /api/profile", () => {
 
     it("should return 500 with fallback message when a non-Error is thrown", async () => {
       refs.actorFindOne.mockImplementation(() => {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error
+         
         throw "unexpected string error";
       });
 

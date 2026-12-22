@@ -30,6 +30,10 @@ vi.mock("@/lib/mongodb", () => ({
 }));
 
 vi.mock("@/models", () => ({
+  // Used by the route to add material names; no match leaves transfers unchanged.
+  MaterialModel: {
+    find: () => ({ lean: () => Promise.resolve([]) }),
+  },
   TransferModel: {
     find: (...a: unknown[]) => refs.transferFind(...a),
   },
@@ -202,7 +206,7 @@ describe("GET /api/transfers", () => {
 
   it("test_Returns500WithFallback_WhenNonErrorIsThrown", async () => {
     refs.transferFind.mockImplementation(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
+       
       throw "unexpected string";
     });
 

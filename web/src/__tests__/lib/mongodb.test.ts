@@ -21,13 +21,13 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 // ---------------------------------------------------------------------------
 vi.mock("mongoose", () => {
   // Must be a regular `function`, NOT an arrow function, to be newable.
-  // eslint-disable-next-line prefer-arrow-callback
-  const Schema = vi.fn(function MockSchema(
-    this: Record<string, unknown>
-  ) {
-    this.index = vi.fn().mockReturnThis();
-  });
-  Schema.Types = { ObjectId: "ObjectId" };
+   
+  const Schema = Object.assign(
+    vi.fn(function MockSchema(this: Record<string, unknown>) {
+      this.index = vi.fn().mockReturnThis();
+    }),
+    { Types: { ObjectId: "ObjectId" } }
+  );
 
   return {
     default: {

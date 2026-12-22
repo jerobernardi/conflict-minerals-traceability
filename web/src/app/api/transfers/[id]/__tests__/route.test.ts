@@ -145,7 +145,7 @@ describe("GET /api/transfers/[id]", () => {
 
   it("test_Returns500WithFallback_WhenNonErrorIsThrown", async () => {
     refs.transferFindOne.mockImplementation(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
+       
       throw "string error";
     });
 

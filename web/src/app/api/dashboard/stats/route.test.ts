@@ -87,7 +87,7 @@ describe("GET /api/dashboard/stats", () => {
     mockMaterialCount.mockResolvedValue(0);
     mockCertificateCount.mockResolvedValue(0);
     mockTransferCount.mockResolvedValue(0);
-    mockConnectToDatabase.mockResolvedValue(undefined);
+    mockConnectToDatabase.mockResolvedValue({} as Awaited<ReturnType<typeof connectToDatabase>>);
     // Set up default find chains for all models
     setupFindChain({ find: mockMaterialFind });
     setupFindChain({ find: mockCertificateFind });
@@ -170,10 +170,10 @@ describe("GET /api/dashboard/stats", () => {
       (args) =>
         typeof args[0] === "object" &&
         args[0] !== null &&
-        "creator" in (args[0] as Record<string, unknown>)
+        "creator" in (args[0] as unknown as Record<string, unknown>)
     );
     expect(creatorCall).toBeDefined();
-    const filter = (creatorCall as [Record<string, unknown>])[0];
+    const filter = (creatorCall as unknown as [Record<string, unknown>])[0];
     expect(filter.creator).toBeInstanceOf(RegExp);
   });
 
@@ -236,10 +236,10 @@ describe("GET /api/dashboard/stats", () => {
       (args) =>
         typeof args[0] === "object" &&
         args[0] !== null &&
-        "issuerAddress" in (args[0] as Record<string, unknown>)
+        "issuerAddress" in (args[0] as unknown as Record<string, unknown>)
     );
     expect(issuerCall).toBeDefined();
-    const filter = (issuerCall as [Record<string, unknown>])[0];
+    const filter = (issuerCall as unknown as [Record<string, unknown>])[0];
     expect(filter.issuerAddress).toBeInstanceOf(RegExp);
   });
 

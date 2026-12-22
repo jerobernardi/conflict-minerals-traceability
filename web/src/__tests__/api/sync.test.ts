@@ -23,6 +23,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const refs = vi.hoisted(() => ({
   // SyncStateModel
   syncFindOne: vi.fn(),
+  deleteMany: vi.fn(),
   syncCreate: vi.fn(),
   syncFindOneAndUpdate: vi.fn(),
 
@@ -57,35 +58,41 @@ vi.mock("@/lib/mongodb", () => ({
 
 vi.mock("@/models", () => ({
   SyncStateModel: {
+    deleteMany: (...a: unknown[]) => refs.deleteMany(...a),
     findOne: (...a: unknown[]) => refs.syncFindOne(...a),
     create: (...a: unknown[]) => refs.syncCreate(...a),
     findOneAndUpdate: (...a: unknown[]) => refs.syncFindOneAndUpdate(...a),
   },
   MaterialModel: {
+    deleteMany: (...a: unknown[]) => refs.deleteMany(...a),
     findOneAndUpdate: (...a: unknown[]) => refs.materialFindOneAndUpdate(...a),
   },
   ProcessModel: {
+    deleteMany: (...a: unknown[]) => refs.deleteMany(...a),
     findOneAndUpdate: (...a: unknown[]) => refs.processFindOneAndUpdate(...a),
   },
   CertificateModel: {
+    deleteMany: (...a: unknown[]) => refs.deleteMany(...a),
     findOneAndUpdate: (...a: unknown[]) => refs.certificateFindOneAndUpdate(...a),
   },
   ActorModel: {
+    deleteMany: (...a: unknown[]) => refs.deleteMany(...a),
     findOneAndUpdate: (...a: unknown[]) => refs.actorFindOneAndUpdate(...a),
   },
   TransferModel: {
+    deleteMany: (...a: unknown[]) => refs.deleteMany(...a),
     findOneAndUpdate: (...a: unknown[]) => refs.transferFindOneAndUpdate(...a),
   },
 }));
 
 vi.mock("ethers", () => {
   // JsonRpcProvider must be a regular function so `new` works.
-  // eslint-disable-next-line prefer-arrow-callback
+   
   const JsonRpcProvider = vi.fn(function MockProvider(this: Record<string, unknown>) {
     this.getBlockNumber = refs.getBlockNumber;
   });
 
-  // eslint-disable-next-line prefer-arrow-callback
+   
   const Contract = vi.fn(function MockContract(this: Record<string, unknown>) {
     this.queryFilter = refs.queryFilter;
     this.getFunction = refs.getFunction;
@@ -192,8 +199,8 @@ describe("GET /api/sync", () => {
   // Early return — already up to date
   // -------------------------------------------------------------------------
 
-  it("should return early with synced: 0 when fromBlock > currentBlock", async () => {
-    // lastIndexedBlock = 200, currentBlock = 100 → fromBlock = 201 > 100
+  it("should wipe the index and re-sync from genesis when the chain was reset", async () => {
+    // lastIndexedBlock = 200, currentBlock = 100 → the indexed chain no longer exists
     refs.syncFindOne.mockResolvedValue(makeSyncState(200));
     refs.getBlockNumber.mockResolvedValue(100);
 
@@ -203,8 +210,9 @@ describe("GET /api/sync", () => {
     expect(response.status).toBe(200);
     expect(body.data.synced).toBe(0);
     expect(body.data.lastBlock).toBe(100);
-    // queryFilter must NOT have been called
-    expect(refs.queryFilter).not.toHaveBeenCalled();
+    // Five entity collections plus the SyncState record
+    expect(refs.deleteMany).toHaveBeenCalledTimes(6);
+    expect(refs.queryFilter).toHaveBeenCalledWith("MaterialCreated", 0, 100);
   });
 
   // -------------------------------------------------------------------------
@@ -336,11 +344,6 @@ describe("GET /api/sync", () => {
 
   // -------------------------------------------------------------------------
   // ActorApproved event → update actor status to 1
-  //
-  // NOTE: The sync route (web/src/app/api/sync/route.ts) does NOT yet handle
-  // the ActorApproved event. It only processes ActorRegistered and
-  // ActorDeactivated. These tests define the expected behavior for the next
-  // implementation step — they will fail until the route is updated.
   // -------------------------------------------------------------------------
 
   it("should handle ActorApproved event and update actor status to 1", async () => {
@@ -369,10 +372,6 @@ describe("GET /api/sync", () => {
 
   // -------------------------------------------------------------------------
   // ActorRejected event → update actor status to 2
-  //
-  // NOTE: The sync route does NOT yet handle the ActorRejected event.
-  // This test defines the expected behavior for the next implementation step —
-  // it will fail until the route is updated.
   // -------------------------------------------------------------------------
 
   it("should handle ActorRejected event and update actor status to 2", async () => {
@@ -546,7 +545,7 @@ describe("GET /api/sync", () => {
     await GET();
 
     const callArgs = refs.materialFindOneAndUpdate.mock.calls[0];
-    const setDoc = callArgs[1].$set;
+    const setDoc = callArgs![1].$set;
 
     // All bigint fields must be stored as strings, never as native bigint
     expect(typeof setDoc.id).toBe("string");

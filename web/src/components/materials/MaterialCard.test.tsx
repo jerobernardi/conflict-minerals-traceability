@@ -138,7 +138,7 @@ describe("MaterialCard", () => {
   });
 
   it("renders 'Unknown' label for an unrecognised status ordinal", () => {
-    render(<MaterialCard material={makeMaterial({ status: 99 })} />);
+    render(<MaterialCard material={makeMaterial({ status: 99 as IMongoMaterial["status"] })} />);
     expect(screen.getByText("Unknown")).toBeInTheDocument();
   });
 });

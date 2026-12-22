@@ -96,10 +96,10 @@ describe("GET /api/processes", () => {
     expect(body.error).toBeNull();
     // JSON serialization converts Date to ISO string — compare field-by-field
     expect(body.data).toHaveLength(2);
-    expect(body.data[0].id).toBe("1");
-    expect(body.data[1].id).toBe("2");
-    expect(body.data[0].processType).toBe("Extraction");
-    expect(body.data[0].materialId).toBe("1");
+    expect(body.data[0]!.id).toBe("1");
+    expect(body.data[1]!.id).toBe("2");
+    expect(body.data[0]!.processType).toBe("Extraction");
+    expect(body.data[0]!.materialId).toBe("1");
   });
 
   it("calls ProcessModel.find with the materialId string", async () => {

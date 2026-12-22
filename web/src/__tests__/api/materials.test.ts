@@ -137,7 +137,7 @@ describe("GET /api/materials", () => {
 
     expect(response.status).toBe(200);
     expect(refs.materialFind).toHaveBeenCalledWith(
-      expect.objectContaining({ creator: "0xExtractorAddr" })
+      expect.objectContaining({ creator: { $regex: /^0xExtractorAddr$/i } })
     );
     expect(body.data).toHaveLength(1);
     expect(body.data[0].creator).toBe("0xExtractorAddr");
@@ -181,7 +181,7 @@ describe("GET /api/materials", () => {
     await getMaterials(request);
 
     expect(refs.materialFind).toHaveBeenCalledWith({
-      creator: "0xExtractorAddr",
+      creator: { $regex: /^0xExtractorAddr$/i },
       status: 0,
       mineralType: "Cobalt",
     });
@@ -212,7 +212,7 @@ describe("GET /api/materials", () => {
     await getMaterials(request);
 
     // status key must NOT appear in the query
-    const queryArg = refs.materialFind.mock.calls[0][0] as Record<string, unknown>;
+    const queryArg = refs.materialFind.mock.calls[0]![0] as Record<string, unknown>;
     expect(queryArg).not.toHaveProperty("status");
   });
 
@@ -232,7 +232,7 @@ describe("GET /api/materials", () => {
 
   it("should return 500 with fallback message when a non-Error is thrown", async () => {
     refs.materialFind.mockImplementation(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
+       
       throw "unexpected string error";
     });
 

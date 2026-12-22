@@ -170,7 +170,7 @@ describe("GET /api/actors", () => {
     const response = await GET(request);
 
     expect(refs.actorFind).toHaveBeenCalledWith(
-      expect.objectContaining({ actorAddress: "0xCertifierAddr" })
+      expect.objectContaining({ actorAddress: { $regex: /^0xCertifierAddr$/i } })
     );
     const body = await response.json();
     expect(body.data[0].actorAddress).toBe("0xCertifierAddr");
@@ -198,7 +198,7 @@ describe("GET /api/actors", () => {
     );
     await GET(request);
 
-    const queryArg = refs.actorFind.mock.calls[0][0] as Record<string, unknown>;
+    const queryArg = refs.actorFind.mock.calls[0]![0] as Record<string, unknown>;
     expect(queryArg).not.toHaveProperty("role");
   });
 
@@ -214,7 +214,7 @@ describe("GET /api/actors", () => {
     expect(refs.actorFind).toHaveBeenCalledWith({
       role: 1,
       isActive: true,
-      actorAddress: "0xExtractorAddr",
+      actorAddress: { $regex: /^0xExtractorAddr$/i },
     });
   });
 
@@ -234,7 +234,7 @@ describe("GET /api/actors", () => {
 
   it("should return 500 with fallback message when a non-Error is thrown", async () => {
     refs.actorFind.mockImplementation(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
+       
       throw null;
     });
 

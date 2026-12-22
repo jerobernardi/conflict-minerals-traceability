@@ -86,7 +86,15 @@ const mockConnectedWallet = {
 };
 
 const mockExtractorRole = {
-  actor: { role: ActorRole.Extractor, isActive: true },
+  actor: {
+    actorAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    name: "Test Actor",
+    role: ActorRole.Extractor,
+    location: "DRC",
+    isActive: true,
+    isCertifiedIssuer: false,
+    status: 1, // ActorStatus.Approved
+  },
   role: ActorRole.Extractor, // 1
   isAdmin: false,
   isLoading: false,

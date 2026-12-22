@@ -16,7 +16,7 @@
  *     ActorStatus.Pending = 0, ActorStatus.Approved = 1
  */
 
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 
@@ -78,7 +78,7 @@ import { useActorRole } from "@/hooks/useActorRole";
 import { approveActor, rejectActor, deactivateActor } from "@/lib/contract";
 import { toast } from "sonner";
 import AdminActorsPage from "@/app/admin/actors/page";
-import type { IMongoActor } from "@/types";
+import type { IMongoActor, Web3ContextValue } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -105,8 +105,8 @@ const mockSigner = { getAddress: vi.fn().mockResolvedValue("0xadmin") };
 const mockConnectedWallet = {
   isConnected: true,
   address: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
-  signer: mockSigner,
-  provider: {},
+  signer: mockSigner as unknown as Web3ContextValue["signer"],
+  provider: {} as unknown as Web3ContextValue["provider"],
   chainId: 31337,
   connect: vi.fn(),
   disconnect: vi.fn(),
@@ -160,17 +160,6 @@ function mockFetchSuccess(actors: IMongoActor[] = [makeMockActor()]) {
       Promise.resolve({
         data: actors,
         error: null,
-      }),
-  } as Response);
-}
-
-function mockFetchError() {
-  vi.mocked(global.fetch).mockResolvedValue({
-    ok: false,
-    json: () =>
-      Promise.resolve({
-        data: null,
-        error: "Internal server error",
       }),
   } as Response);
 }
@@ -597,7 +586,7 @@ describe("AdminActorsPage", () => {
       // Confirm by clicking the destructive Deactivate button inside the dialog
       const deactivateButtons = screen.getAllByRole("button", { name: /deactivate/i });
       // The second Deactivate button is the confirmation button inside the dialog
-      await user.click(deactivateButtons[deactivateButtons.length - 1]);
+      await user.click(deactivateButtons[deactivateButtons.length - 1]!);
 
       await waitFor(() => {
         expect(deactivateActor).toHaveBeenCalledWith(mockSigner, actorAddress);
@@ -660,7 +649,7 @@ describe("AdminActorsPage", () => {
       });
 
       const deactivateButtons = screen.getAllByRole("button", { name: /deactivate/i });
-      await user.click(deactivateButtons[deactivateButtons.length - 1]);
+      await user.click(deactivateButtons[deactivateButtons.length - 1]!);
 
       await waitFor(() => {
         expect(toast.success).toHaveBeenCalledWith("Actor deactivated");

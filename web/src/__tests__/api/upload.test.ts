@@ -169,7 +169,7 @@ describe("POST /api/upload", () => {
     // from a different realm so expect.any(ArrayBuffer) fails cross-realm instanceof.
     expect(crypto.subtle.digest).toHaveBeenCalledWith("SHA-256", expect.anything());
     // Verify the first argument is exactly the string "SHA-256"
-    const firstArg = (crypto.subtle.digest as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    const firstArg = (crypto.subtle.digest as ReturnType<typeof vi.fn>).mock.calls[0]![0];
     expect(firstArg).toBe("SHA-256");
   });
 
@@ -233,7 +233,7 @@ describe("POST /api/upload", () => {
     await POST(request);
 
     expect(refs.uploadToPinata).toHaveBeenCalledTimes(1);
-    const [passedFile, passedName] = refs.uploadToPinata.mock.calls[0];
+    const [passedFile, passedName] = refs.uploadToPinata.mock.calls[0]!;
     // The file argument must be a File/Blob
     expect(passedFile).toBeTruthy();
     // The name must be a non-empty string
@@ -260,7 +260,7 @@ describe("POST /api/upload", () => {
   });
 
   it("should return 500 with fallback message when a non-Error failure occurs", async () => {
-    // eslint-disable-next-line @typescript-eslint/only-throw-error
+     
     refs.uploadToPinata.mockRejectedValue("string error");
 
     const file = makeFile("%PDF-1.4 doc", "application/pdf");

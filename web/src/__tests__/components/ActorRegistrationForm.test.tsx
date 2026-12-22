@@ -18,6 +18,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
+import type { Web3ContextValue } from "@/types";
 import { ActorRegistrationForm } from "@/components/actors/ActorRegistrationForm";
 import { registerActor } from "@/lib/contract";
 import { toast } from "sonner";
@@ -94,7 +95,7 @@ const mockConnectedWallet = {
   disconnect: vi.fn(),
   isConnecting: false,
   error: null,
-  provider: {},
+  provider: {} as unknown as Web3ContextValue["provider"],
   // Non-null signer so that the submit path proceeds past the signer guard
   signer: {} as unknown as import("ethers").JsonRpcSigner,
   chainId: 31337,
