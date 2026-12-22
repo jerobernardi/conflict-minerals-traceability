@@ -74,7 +74,7 @@
 #   - cast available (part of Foundry)
 #
 # Usage:
-#   bash seed.sh
+#   bash seed.sh          (ANVIL_PORT and WEB_PORT override the default ports)
 
 set -euo pipefail
 
@@ -96,7 +96,8 @@ step() {
 # Config
 # ─────────────────────────────────────────────────────────────────────────────
 
-RPC_URL="${RPC_URL:-http://localhost:8545}"
+RPC_URL="${RPC_URL:-http://localhost:${ANVIL_PORT:-8545}}"
+WEB_URL="http://localhost:${WEB_PORT:-3000}"
 ENV_FILE="web/.env.local"
 
 [[ -f "$ENV_FILE" ]] || fail "$ENV_FILE not found. Run ./setup.sh first."
@@ -116,7 +117,8 @@ echo "  RPC      : $RPC_URL"
 echo ""
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Anvil default accounts
+# Anvil default accounts: public, well-known keys. Local testing only — never
+# send real funds to them.
 # ─────────────────────────────────────────────────────────────────────────────
 # Index 0 — Admin
 ADMIN_KEY="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"
@@ -542,7 +544,7 @@ ok "Certificate #7 issued then REVOKED (ISO9001 / Material #8 — contaminated g
 
 echo ""
 log "Triggering MongoDB index sync..."
-if curl -s --max-time 5 -X POST "http://localhost:3000/api/sync" -o /dev/null 2>&1; then
+if curl -sf --max-time 60 "$WEB_URL/api/sync" -o /dev/null 2>&1; then
   ok "MongoDB sync triggered via /api/sync"
 else
   log "(Next.js not running yet — open the app and the sync runs on startup)"
@@ -613,6 +615,6 @@ echo "    3. Register Auditor (account #7: 0x14dC...) — shows actor approval f
 echo ""
 echo "  Next:"
 echo "    cd web && npm run dev"
-echo "    Open http://localhost:3000"
+echo "    Open $WEB_URL"
 echo "    Switch accounts in MetaMask to explore each actor's perspective"
 echo ""

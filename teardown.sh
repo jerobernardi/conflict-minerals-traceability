@@ -1,47 +1,29 @@
 #!/usr/bin/env bash
 # teardown.sh — Electronics Supply Chain Traceability Platform
-# Stops Anvil and the Next.js dev server.
+# Stops the Anvil and Next.js processes that setup.sh started, and only those.
 # Run from the project root.
 
-log()  { echo "  $1"; }
+RUN_DIR="$PWD/.run"
+
 ok()   { echo "  [OK] $1"; }
 warn() { echo "  [WARN] $1"; }
 
+# stop <label> <pid file> <text expected in the command line>
+stop() {
+  local pid
+  pid=$(cat "$2" 2>/dev/null)
+
+  # The command check avoids killing an unrelated process that reused the PID.
+  if [ -n "$pid" ] && ps -p "$pid" -o command= 2>/dev/null | grep -q "$3"; then
+    kill "$pid" && ok "$1 stopped (PID $pid)"
+  else
+    warn "$1 was not started by setup.sh, or has already stopped"
+  fi
+  rm -f "$2"
+}
+
 echo ""
 echo "=== Teardown ==="
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 1. Stop Anvil
-# ─────────────────────────────────────────────────────────────────────────────
-
-echo ""
-echo "=== Anvil ==="
-
-ANVIL_PIDS=$(pgrep -x anvil 2>/dev/null || true)
-
-if [ -n "$ANVIL_PIDS" ]; then
-  echo "$ANVIL_PIDS" | xargs kill 2>/dev/null || true
-  ok "Anvil stopped (PID(s): $ANVIL_PIDS)"
-else
-  warn "Anvil was not running"
-fi
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 2. Stop Next.js dev server (next dev / npm run dev)
-# ─────────────────────────────────────────────────────────────────────────────
-
-echo ""
-echo "=== Next.js dev server ==="
-
-NEXT_PIDS=$(pgrep -f "next dev\|next-server" 2>/dev/null || true)
-
-if [ -n "$NEXT_PIDS" ]; then
-  echo "$NEXT_PIDS" | xargs kill 2>/dev/null || true
-  ok "Next.js stopped (PID(s): $NEXT_PIDS)"
-else
-  warn "Next.js dev server was not running"
-fi
-
-echo ""
-echo "=== Done ==="
+stop "Anvil"   "$RUN_DIR/anvil.pid"  "anvil"
+stop "Next.js" "$RUN_DIR/nextjs.pid" "next"
 echo ""
