@@ -39,7 +39,7 @@ echo "=== Prerequisites ==="
 
 command -v anvil  >/dev/null 2>&1 || fail "anvil not found. Install Foundry: https://getfoundry.sh"
 command -v forge  >/dev/null 2>&1 || fail "forge not found. Install Foundry: https://getfoundry.sh"
-command -v node   >/dev/null 2>&1 || fail "node not found. Install Node.js v20."
+command -v node   >/dev/null 2>&1 || fail "node not found. Install Node.js 20.9 or later."
 ok "anvil, forge, node found"
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -52,9 +52,9 @@ echo "=== MongoDB ==="
 if mongosh --eval "db.runCommand({ping:1})" --quiet 2>/dev/null | grep -q '"ok"'; then
   ok "MongoDB is running"
 else
-  warn "MongoDB does not appear to be running."
-  warn "Start it with: brew services start mongodb-community"
-  warn "The app will start but API routes will fail until MongoDB is up."
+  warn "Could not confirm that MongoDB is running on the default port."
+  warn "Start it with: docker run -d --name minerals-mongo -p 127.0.0.1:27017:27017 mongo:7"
+  warn "Without the MongoDB set in $ENV_FILE, the API routes will fail."
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
