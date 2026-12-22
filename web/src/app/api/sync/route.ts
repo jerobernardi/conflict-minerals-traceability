@@ -428,9 +428,10 @@ export async function GET(): Promise<
       const args = log.args as any;
       const actorAddress: string = String(args.actorAddress);
 
+      // ActorStatus.Canceled = 3
       await ActorModel.findOneAndUpdate(
         { actorAddress },
-        { $set: { isActive: false } }
+        { $set: { isActive: false, status: 3 } }
       );
       totalEventsProcessed++;
     }

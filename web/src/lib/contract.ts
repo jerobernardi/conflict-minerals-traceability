@@ -35,6 +35,7 @@ import type {
   IFullTraceabilityResult,
   IVerifyCertificateResult,
   ActorRole,
+  ActorStatus,
   MaterialStatus,
   CertificateType,
   CertificateStatus,
@@ -127,17 +128,15 @@ function mapCertificate(raw: any): ICertificate {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapActor(raw: any): IActor {
-  const isActive = Boolean(raw.isActive);
   return {
     actorAddress: String(raw.actorAddress),
     name: String(raw.name),
     role: Number(raw.role) as ActorRole,
     location: String(raw.location),
-    isActive,
+    isActive: Boolean(raw.isActive),
     isCertifiedIssuer: Boolean(raw.isCertifiedIssuer),
-    // Derive UI status from on-chain isActive flag.
-    // ActorStatus.Approved = 1, ActorStatus.Pending = 0 (DECISION 7: numeric literals)
-    status: isActive ? 1 : 0,
+    // 0=Pending, 1=Approved, 2=Rejected, 3=Canceled
+    status: Number(raw.status) as ActorStatus,
   };
 }
 

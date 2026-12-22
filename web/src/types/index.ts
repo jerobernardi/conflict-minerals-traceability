@@ -199,7 +199,7 @@ export interface IActor {
   isActive: boolean;
   /** bool — true if this actor is authorized to issue certificates on-chain */
   isCertifiedIssuer: boolean;
-  /** UI-only registration lifecycle status — not stored on-chain */
+  /** Registration lifecycle status, read from the contract (0=Pending, 1=Approved, 2=Rejected, 3=Canceled) */
   status: ActorStatus;
 }
 
